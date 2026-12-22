@@ -25,44 +25,71 @@ public class WebViewActivity extends AppCompatActivity {
         webSettings.setUseWideViewPort(true);
         webView.setWebViewClient(new WebViewClient());
 
-        // JavaScript interface: AutoFillService se click karane ke liye
         webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
-        // 15 second baad English button par click karein
-        webView.postDelayed(() -> {
-            webView.evaluateJavascript(
-                "javascript:(function(){" +
-                "var buttons = document.querySelectorAll('button, a, div');" +
-                "for(var i=0; i<buttons.length; i++){" +
-                "  var txt = buttons[i].innerText || buttons[i].textContent || '';" +
-                "  if(txt.trim().toLowerCase() === 'english'){" +
-                "    buttons[i].click();" +
-                "    break;" +
-                "  }" +
-                "}" +
-                "})()", null);
-        }, 15000);
+        // 15 second baad English popup click
+        webView.postDelayed(this::clickEnglish, 15000);
+
+        // English click ke 3 second baad hamburger menu (≡) click
+        webView.postDelayed(this::clickHamburger, 18000);
+
+        // Menu click ke 3 second baad LOGIN / REGISTER click
+        webView.postDelayed(this::clickLoginRegister, 21000);
+    }
+
+    private void clickEnglish() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var buttons = document.querySelectorAll('button, a, div');" +
+            "for(var i=0; i<buttons.length; i++){" +
+            "  var txt = buttons[i].innerText || buttons[i].textContent || '';" +
+            "  if(txt.trim().toLowerCase() === 'english'){" +
+            "    buttons[i].click();" +
+            "    break;" +
+            "  }" +
+            "}" +
+            "})()", null);
+    }
+
+    private void clickHamburger() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var menuBtn = document.querySelector('button[aria-label*=\"menu\"], button[aria-label*=\"Menu\"], .hamburger, .menu-icon, .navbar-toggler');" +
+            "if(menuBtn){ menuBtn.click(); return; }" +
+            "var all = document.querySelectorAll('button, a, span, i');" +
+            "for(var j=0; j<all.length; j++){" +
+            "  var txt = (all[j].innerText || all[j].textContent || '').trim();" +
+            "  var cls = (all[j].className || '').toString().toLowerCase();" +
+            "  var aria = (all[j].getAttribute('aria-label') || '').toLowerCase();" +
+            "  if(cls.indexOf('menu') !== -1 || aria.indexOf('menu') !== -1 || txt === '☰' || txt === '≡'){" +
+            "    all[j].click(); break;" +
+            "  }" +
+            "}" +
+            "})()", null);
+    }
+
+    private void clickLoginRegister() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var all = document.querySelectorAll('button, a, div, span');" +
+            "for(var j=0; j<all.length; j++){" +
+            "  var txt = (all[j].innerText || all[j].textContent || '').trim().toLowerCase();" +
+            "  if(txt === 'login / register' || txt === 'login/register'){" +
+            "    all[j].click(); break;" +
+            "  }" +
+            "}" +
+            "})()", null);
     }
 
     public class WebAppInterface {
         @JavascriptInterface
-        public void clickEnglish() {
-            runOnUiThread(() -> {
-                webView.evaluateJavascript(
-                    "javascript:(function(){" +
-                    "var buttons = document.querySelectorAll('button, a, div');" +
-                    "for(var i=0; i<buttons.length; i++){" +
-                    "  var txt = buttons[i].innerText || buttons[i].textContent || '';" +
-                    "  if(txt.trim().toLowerCase() === 'english'){" +
-                    "    buttons[i].click();" +
-                    "    break;" +
-                    "  }" +
-                    "}" +
-                    "})()", null);
-            });
-        }
+        public void clickEnglish() { runOnUiThread(() -> clickEnglish()); }
+        @JavascriptInterface
+        public void clickHamburger() { runOnUiThread(() -> clickHamburger()); }
+        @JavascriptInterface
+        public void clickLoginRegister() { runOnUiThread(() -> clickLoginRegister()); }
     }
 
     @Override
