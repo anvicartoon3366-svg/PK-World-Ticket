@@ -47,10 +47,10 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillFrom, 27000);
         webView.postDelayed(this::fillTo, 34000);
         webView.postDelayed(this::fillDate, 41000);
-        webView.postDelayed(this::selectQuota, 49000);
-        webView.postDelayed(this::selectClass, 51000);
-        webView.postDelayed(this::clickSearch, 54000);
-        webView.postDelayed(this::clickFirstTrain, 61000);
+        webView.postDelayed(this::selectQuota, 51000);
+        webView.postDelayed(this::selectClass, 53000);
+        webView.postDelayed(this::clickSearch, 56000);
+        webView.postDelayed(this::clickFirstTrain, 63000);
     }
 
     private String extractCode(String full) {
@@ -193,33 +193,39 @@ public class WebViewActivity extends AppCompatActivity {
             "  var id = (inputs[i].id || '').toLowerCase();" +
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
-            "    el.focus();" +
-            "    el.click();" +
-            "    el.value = '';" +
+            "    el.focus(); el.click();" +
+            "    var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;" +
+            "    setter.call(el, '');" +
             "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
             "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
-            "    var val = '" + date + "';" +
-            "    var idx = 0;" +
-            "    function typeChar(){" +
-            "      if(idx >= val.length){" +
-            "        setTimeout(function(){" +
-            "          var cells = document.querySelectorAll('td, a, span, button, div');" +
-            "          for(var j=0; j<cells.length; j++){" +
-            "            var txt = (cells[j].innerText || '').trim();" +
-            "            var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "            var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "            if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "              cells[j].click(); return;" +
-            "            }" +
+            "    setTimeout(function(){" +
+            "      document.body.click();" +
+            "      setTimeout(function(){" +
+            "        el.focus();" +
+            "        var val = '" + date + "';" +
+            "        var idx = 0;" +
+            "        function typeChar(){" +
+            "          if(idx >= val.length){" +
+            "            setTimeout(function(){" +
+            "              var cells = document.querySelectorAll('td, a, span, button, div');" +
+            "              for(var j=0; j<cells.length; j++){" +
+            "                var txt = (cells[j].innerText || '').trim();" +
+            "                var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "                var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "                if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
+            "                  cells[j].click(); return;" +
+            "                }" +
+            "              }" +
+            "            }, 2000);" +
+            "            return;" +
             "          }" +
-            "        }, 1500);" +
-            "        return;" +
-            "      }" +
-            "      el.value += val.charAt(idx);" +
-            "      el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "      idx++; setTimeout(typeChar, 100);" +
-            "    }" +
-            "    typeChar();" +
+            "          el.value += val.charAt(idx);" +
+            "          el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "          idx++; setTimeout(typeChar, 100);" +
+            "        }" +
+            "        typeChar();" +
+            "      }, 2000);" +
+            "    }, 1000);" +
             "  }" +
             "}" +
             "})()", null);
