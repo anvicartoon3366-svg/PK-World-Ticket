@@ -49,7 +49,7 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillDate, 33000);
         webView.postDelayed(this::selectQuota, 36000);
         webView.postDelayed(this::selectClass, 38000);
-        webView.postDelayed(this::clickSearch, 40000);
+        webView.postDelayed(this::clickSearch, 41000);
     }
 
     private void clickEnglish() {
@@ -128,7 +128,7 @@ public class WebViewActivity extends AppCompatActivity {
             "      items[i].click(); break;" +
             "    }" +
             "  }" +
-            "}, 1500);" +
+            "}, 2000);" +
             "})()", null);
     }
 
@@ -149,7 +149,7 @@ public class WebViewActivity extends AppCompatActivity {
             "      items[i].click(); break;" +
             "    }" +
             "  }" +
-            "}, 1500);" +
+            "}, 2000);" +
             "})()", null);
     }
 
@@ -171,7 +171,7 @@ public class WebViewActivity extends AppCompatActivity {
             "          cells[j].click(); break;" +
             "        }" +
             "      }" +
-            "    }, 1500);" +
+            "    }, 2000);" +
             "  }" +
             "}" +
             "})()", null);
