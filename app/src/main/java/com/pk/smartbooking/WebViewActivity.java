@@ -47,10 +47,10 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillFrom, 27000);
         webView.postDelayed(this::fillTo, 34000);
         webView.postDelayed(this::fillDate, 41000);
-        webView.postDelayed(this::selectQuota, 47000);
-        webView.postDelayed(this::selectClass, 49000);
-        webView.postDelayed(this::clickSearch, 53000);
-        webView.postDelayed(this::clickFirstTrain, 60000);
+        webView.postDelayed(this::selectQuota, 49000);
+        webView.postDelayed(this::selectClass, 51000);
+        webView.postDelayed(this::clickSearch, 54000);
+        webView.postDelayed(this::clickFirstTrain, 61000);
     }
 
     private String extractCode(String full) {
@@ -140,7 +140,6 @@ public class WebViewActivity extends AppCompatActivity {
             "          items[j].click(); clearInterval(timer); return;" +
             "        }" +
             "      }" +
-            "      if(items.length > 0){ items[0].click(); clearInterval(timer); }" +
             "      if(attempts > 8) clearInterval(timer);" +
             "    }, 500);" +
             "    return;" +
@@ -173,7 +172,6 @@ public class WebViewActivity extends AppCompatActivity {
             "          items[j].click(); clearInterval(timer); return;" +
             "        }" +
             "      }" +
-            "      if(items.length > 0){ items[0].click(); clearInterval(timer); }" +
             "      if(attempts > 8) clearInterval(timer);" +
             "    }, 500);" +
             "    return;" +
@@ -189,28 +187,35 @@ public class WebViewActivity extends AppCompatActivity {
     private void fillDate() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
-            "var day = '" + date.split("/")[0] + "';" +
             "var inputs = document.querySelectorAll('input');" +
             "for(var i=0; i<inputs.length; i++){" +
             "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
             "  var id = (inputs[i].id || '').toLowerCase();" +
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
-            "    el.click();" +
-            "    var attempts = 0;" +
-            "    var timer = setInterval(function(){" +
-            "      attempts++;" +
-            "      var cells = document.querySelectorAll('td, a, span, button, div');" +
-            "      for(var j=0; j<cells.length; j++){" +
-            "        var txt = (cells[j].innerText || '').trim();" +
-            "        var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "        var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "        if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "          cells[j].click(); clearInterval(timer); return;" +
-            "        }" +
+            "    el.focus(); el.click();" +
+            "    var val = '" + date + "';" +
+            "    var idx = 0;" +
+            "    function typeChar(){" +
+            "      if(idx >= val.length){" +
+            "        setTimeout(function(){" +
+            "          var cells = document.querySelectorAll('td, a, span, button, div');" +
+            "          for(var j=0; j<cells.length; j++){" +
+            "            var txt = (cells[j].innerText || '').trim();" +
+            "            var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "            var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "            if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
+            "              cells[j].click(); return;" +
+            "            }" +
+            "          }" +
+            "        }, 1500);" +
+            "        return;" +
             "      }" +
-            "      if(attempts > 10) clearInterval(timer);" +
-            "    }, 500);" +
+            "      el.value += val.charAt(idx);" +
+            "      el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "      idx++; setTimeout(typeChar, 100);" +
+            "    }" +
+            "    typeChar();" +
             "  }" +
             "}" +
             "})()", null);
