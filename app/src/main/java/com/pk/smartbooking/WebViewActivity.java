@@ -141,8 +141,20 @@ public class WebViewActivity extends AppCompatActivity {
     private void fillDate() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
-            "var el = document.querySelector('input[placeholder*=\"DD/MM\"], input[id*=\"date\"]');" +
-            "if(el){ el.value = '" + date + "'; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "var inputs = document.querySelectorAll('input');" +
+            "for(var i=0; i<inputs.length; i++){" +
+            "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
+            "  var id = (inputs[i].id || '').toLowerCase();" +
+            "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
+            "    var el = inputs[i];" +
+            "    var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;" +
+            "    setter.call(el, '" + date + "');" +
+            "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "    el.dispatchEvent(new Event('blur', {bubbles:true}));" +
+            "    break;" +
+            "  }" +
+            "}" +
             "})()", null);
     }
 
@@ -165,10 +177,14 @@ public class WebViewActivity extends AppCompatActivity {
     private void clickSearch() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
-            "var els = document.querySelectorAll('button, input[type=\"submit\"]');" +
-            "for(var i=0; i<els.length; i++){" +
-            "  var txt = (els[i].innerText || els[i].value || '').trim().toLowerCase();" +
-            "  if(txt.indexOf('search') !== -1 || txt.indexOf('find train') !== -1){ els[i].click(); break; }" +
+            "var btns = document.querySelectorAll('button');" +
+            "for(var i=0; i<btns.length; i++){" +
+            "  var txt = (btns[i].innerText || '').trim().toLowerCase();" +
+            "  if(txt === 'search trains' || txt === 'search'){" +
+            "    btns[i].scrollIntoView();" +
+            "    btns[i].click();" +
+            "    return;" +
+            "  }" +
             "}" +
             "})()", null);
     }
