@@ -34,7 +34,6 @@ public class AutoFillService extends AccessibilityService {
         CharSequence pkg = event.getPackageName();
         if (pkg == null) return;
         String packageName = pkg.toString().toLowerCase();
-
         if (!packageName.contains("com.pk.smartbooking")) return;
 
         SharedPreferences prefs = getSharedPreferences("PKData", Context.MODE_PRIVATE);
@@ -46,34 +45,41 @@ public class AutoFillService extends AccessibilityService {
         String gender1 = prefs.getString("gender1", "");
 
         List<AccessibilityNodeInfo> editBoxes = findAllEditTexts(root);
-        if (editBoxes != null && !editBoxes.isEmpty()) {
-            Toast.makeText(this, "WebView boxes mile: " + editBoxes.size(), Toast.LENGTH_SHORT).show();
+        if (editBoxes == null || editBoxes.isEmpty()) return;
 
-            for (int i = 0; i < editBoxes.size(); i++) {
-                AccessibilityNodeInfo box = editBoxes.get(i);
-                CharSequence hint = box.getHintText();
-                CharSequence text = box.getText();
-                String h = hint != null ? hint.toString().toLowerCase() : "";
-                String t = text != null ? text.toString().toLowerCase() : "";
-                String id = box.getViewIdResourceName() != null ? box.getViewIdResourceName().toLowerCase() : "";
+        StringBuilder dbg = new StringBuilder("Boxes: " + editBoxes.size() + " | ");
 
-                if (h.contains("user") || h.contains("login") || id.contains("user") || t.contains("user name")) {
-                    fillField(box, userId);
-                } else if (h.contains("mpin") || h.contains("pin") || h.contains("pass") || id.contains("pass") || t.contains("password")) {
-                    if (!mpin.isEmpty() && mpin.length() == 4) {
-                        fillField(box, mpin);
-                    } else if (!password.isEmpty()) {
-                        fillField(box, password);
-                    }
-                } else if (h.contains("name") || id.contains("name")) {
-                    fillField(box, name1);
-                } else if (h.contains("age") || id.contains("age")) {
-                    fillField(box, age1);
-                } else if (h.contains("gender") || id.contains("gender")) {
-                    fillField(box, gender1);
+        for (int i = 0; i < editBoxes.size(); i++) {
+            AccessibilityNodeInfo box = editBoxes.get(i);
+            CharSequence hint = box.getHintText();
+            String h = hint != null ? hint.toString().toLowerCase() : "";
+            String id = box.getViewIdResourceName() != null ? box.getViewIdResourceName().toLowerCase() : "";
+
+            if (i < 2) {
+                dbg.append("[").append(i).append("] h=").append(h).append(" id=").append(id).append(" ");
+            }
+
+            // Login page logic: pehla box = User ID, doosra = Password/MPIN
+            if (i == 0) {
+                fillField(box, userId);
+            } else if (i == 1) {
+                if (!mpin.isEmpty() && mpin.length() == 4) {
+                    fillField(box, mpin);
+                } else if (!password.isEmpty()) {
+                    fillField(box, password);
                 }
             }
+            // Baaki boxes (passenger form ke liye)
+            else if (h.contains("name") || id.contains("name")) {
+                fillField(box, name1);
+            } else if (h.contains("age") || id.contains("age")) {
+                fillField(box, age1);
+            } else if (h.contains("gender") || id.contains("gender")) {
+                fillField(box, gender1);
+            }
         }
+
+        Toast.makeText(this, dbg.toString(), Toast.LENGTH_LONG).show();
     }
 
     private List<AccessibilityNodeInfo> findAllEditTexts(AccessibilityNodeInfo root) {
