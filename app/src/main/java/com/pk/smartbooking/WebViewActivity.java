@@ -194,38 +194,51 @@ public class WebViewActivity extends AppCompatActivity {
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
             "    el.focus(); el.click();" +
-            "    var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;" +
-            "    setter.call(el, '');" +
-            "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
             "    setTimeout(function(){" +
-            "      var val = '" + date + "';" +
-            "      var idx = 0;" +
-            "      function typeChar(){" +
-            "        if(idx >= val.length){" +
-            "          setTimeout(function(){" +
-            "            var cells = document.querySelectorAll('td, a, span, button, div');" +
-            "            for(var j=0; j<cells.length; j++){" +
-            "              var txt = (cells[j].innerText || '').trim();" +
-            "              var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "              var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "              if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "                cells[j].click(); return;" +
-            "              }" +
-            "            }" +
-            "          }, 1000);" +
+            "      var cur = el.value;" +
+            "      var delIdx = cur.length;" +
+            "      function deleteChar(){" +
+            "        if(delIdx <= 0){" +
+            "          setTimeout(typeNew, 500);" +
             "          return;" +
             "        }" +
-            "        var ch = val.charAt(idx);" +
-            "        el.value += ch;" +
+            "        el.value = cur.substring(0, delIdx - 1);" +
             "        el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "        el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
-            "        el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
-            "        el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
-            "        idx++; setTimeout(typeChar, 120);" +
+            "        el.dispatchEvent(new KeyboardEvent('keydown', {key:'Backspace', bubbles:true}));" +
+            "        el.dispatchEvent(new KeyboardEvent('keyup', {key:'Backspace', bubbles:true}));" +
+            "        delIdx--;" +
+            "        setTimeout(deleteChar, 100);" +
             "      }" +
-            "      typeChar();" +
-            "    }, 2000);" +
+            "      function typeNew(){" +
+            "        var val = '" + date + "';" +
+            "        var idx = 0;" +
+            "        function typeChar(){" +
+            "          if(idx >= val.length){" +
+            "            setTimeout(function(){" +
+            "              var cells = document.querySelectorAll('td, a, span, button, div');" +
+            "              for(var j=0; j<cells.length; j++){" +
+            "                var txt = (cells[j].innerText || '').trim();" +
+            "                var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "                var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "                if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
+            "                  cells[j].click(); return;" +
+            "                }" +
+            "              }" +
+            "            }, 1000);" +
+            "            return;" +
+            "          }" +
+            "          var ch = val.charAt(idx);" +
+            "          el.value += ch;" +
+            "          el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
+            "          idx++; setTimeout(typeChar, 120);" +
+            "        }" +
+            "        typeChar();" +
+            "      }" +
+            "      deleteChar();" +
+            "    }, 500);" +
             "  }" +
             "}" +
             "})()", null);
