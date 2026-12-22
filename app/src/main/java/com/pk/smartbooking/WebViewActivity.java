@@ -187,6 +187,7 @@ public class WebViewActivity extends AppCompatActivity {
     private void fillDate() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
+            "var day = '" + date.split("/")[0] + "';" +
             "var inputs = document.querySelectorAll('input');" +
             "for(var i=0; i<inputs.length; i++){" +
             "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
@@ -195,56 +196,29 @@ public class WebViewActivity extends AppCompatActivity {
             "    var el = inputs[i];" +
             "    el.focus();" +
             "    el.click();" +
-            "    var rect = el.getBoundingClientRect();" +
-            "    var clickX = rect.right - 5;" +
-            "    var clickY = rect.top + rect.height / 2;" +
-            "    var event = new MouseEvent('click', {bubbles:true, clientX:clickX, clientY:clickY});" +
-            "    el.dispatchEvent(event);" +
             "    setTimeout(function(){" +
-            "      var cur = el.value;" +
-            "      var delIdx = cur.length;" +
-            "      function deleteChar(){" +
-            "        if(delIdx <= 0){" +
-            "          setTimeout(typeNew, 500);" +
-            "          return;" +
-            "        }" +
-            "        el.value = cur.substring(0, delIdx - 1);" +
+            "      var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;" +
+            "      setter.call(el, '');" +
+            "      el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "      el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "      setTimeout(function(){" +
+            "        setter.call(el, '" + date + "');" +
             "        el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "        el.dispatchEvent(new KeyboardEvent('keydown', {key:'Backspace', bubbles:true}));" +
-            "        el.dispatchEvent(new KeyboardEvent('keyup', {key:'Backspace', bubbles:true}));" +
-            "        delIdx--;" +
-            "        setTimeout(deleteChar, 100);" +
-            "      }" +
-            "      function typeNew(){" +
-            "        var val = '" + date + "';" +
-            "        var idx = 0;" +
-            "        function typeChar(){" +
-            "          if(idx >= val.length){" +
-            "            setTimeout(function(){" +
-            "              var cells = document.querySelectorAll('td, a, span, button, div');" +
-            "              for(var j=0; j<cells.length; j++){" +
-            "                var txt = (cells[j].innerText || '').trim();" +
-            "                var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "                var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "                if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "                  cells[j].click(); return;" +
-            "                }" +
-            "              }" +
-            "            }, 1000);" +
-            "            return;" +
+            "        el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "        el.dispatchEvent(new Event('blur', {bubbles:true}));" +
+            "        setTimeout(function(){" +
+            "          var cells = document.querySelectorAll('td, a, span, button');" +
+            "          for(var j=0; j<cells.length; j++){" +
+            "            var txt = (cells[j].innerText || '').trim();" +
+            "            var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "            var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "            if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
+            "              cells[j].click(); return;" +
+            "            }" +
             "          }" +
-            "          var ch = val.charAt(idx);" +
-            "          el.value += ch;" +
-            "          el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "          el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
-            "          el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
-            "          el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
-            "          idx++; setTimeout(typeChar, 120);" +
-            "        }" +
-            "        typeChar();" +
-            "      }" +
-            "      deleteChar();" +
-            "    }, 500);" +
+            "        }, 1500);" +
+            "      }, 1500);" +
+            "    }, 2000);" +
             "  }" +
             "}" +
             "})()", null);
