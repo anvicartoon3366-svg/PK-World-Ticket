@@ -13,6 +13,10 @@ import java.util.List;
 public class AutoFillService extends AccessibilityService {
 
     private long lastRun = 0;
+    private long startTime = 0;
+    private boolean languageClicked = false;
+    private boolean menuClicked = false;
+    private boolean loginClicked = false;
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -24,82 +28,117 @@ public class AutoFillService extends AccessibilityService {
             return;
         }
 
-        long now = System.currentTimeMillis();
-        if (now - lastRun < 2000) return;
-        lastRun = now;
-
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) return;
-
         CharSequence pkg = event.getPackageName();
         if (pkg == null) return;
         if (!pkg.toString().toLowerCase().contains("com.pk.smartbooking")) return;
 
         SharedPreferences prefsCheck = getSharedPreferences("PKData", Context.MODE_PRIVATE);
-        if (!prefsCheck.getBoolean("autoFillActive", false)) return;
-
-        // 1. Language popup: "English" par click
-        if (clickByText(root, "english")) {
-            Toast.makeText(this, "English clicked", Toast.LENGTH_SHORT).show();
+        if (!prefsCheck.getBoolean("autoFillActive", false)) {
+            // Jab tak Start Auto Booking na dabaye, kuch na karein
+            startTime = 0;
+            languageClicked = false;
+            menuClicked = false;
+            loginClicked = false;
             return;
         }
 
-        // 2. Hamburger menu
-        if (clickByDesc(root, "navigation") || clickByDesc(root, "menu") || clickByDesc(root, "drawer")) {
+        // Pehli baar start hone par time note karein
+        if (startTime == 0) {
+            startTime = System.currentTimeMillis();
+            Toast.makeText(this, "IRCTC load hone ka wait (15 sec)...", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // 3. LOGIN / REGISTER
-        if (clickByText(root, "login / register") || clickByText(root, "login/register")) {
-            return;
-        }
+        // Kam se kam 15 second wait karein
+        long elapsed = System.currentTimeMillis() - startTime;
+        if (elapsed < 15000) return;
 
-        // 4. Login boxes fill karein
-        SharedPreferences prefs = getSharedPreferences("PKData", Context.MODE_PRIVATE);
-        String userId = prefs.getString("userId", "");
-        String password = prefs.getString("password", "");
-        String mpin = prefs.getString("mpin", "");
-        String from = prefs.getString("from", "");
-        String to = prefs.getString("to", "");
-        String name1 = prefs.getString("name1", "");
-        String age1 = prefs.getString("age1", "");
-        String gender1 = prefs.getString("gender1", "");
+        long now = System.currentTimeMillis();
+        if (now - lastRun < 2500) return;
+        lastRun = now;
 
-        List<AccessibilityNodeInfo> editBoxes = findAllInputs(root);
-        if (editBoxes == null || editBoxes.isEmpty()) return;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return;
 
-        StringBuilder dbg = new StringBuilder("Inputs: " + editBoxes.size() + " | ");
-
-        for (int i = 0; i < editBoxes.size(); i++) {
-            AccessibilityNodeInfo box = editBoxes.get(i);
-            CharSequence hint = box.getHintText();
-            String h = hint != null ? hint.toString().toLowerCase() : "";
-            String id = box.getViewIdResourceName() != null ? box.getViewIdResourceName().toLowerCase() : "";
-
-            if (i < 2) {
-                dbg.append("[").append(i).append("] h=").append(h).append(" id=").append(id).append(" ");
-            }
-
-            if (id.contains("origin") || h.contains("from")) {
-                fillField(box, from);
-            } else if (id.contains("destination") || h.contains("to")) {
-                fillField(box, to);
-            } else if (id.contains("user") || h.contains("user") || h.contains("username")) {
-                fillField(box, userId);
-            } else if (id.contains("pass") || h.contains("password")) {
-                fillField(box, password);
-            } else if (id.contains("mpin") || h.contains("mpin")) {
-                fillField(box, mpin);
-            } else if (h.contains("name") || id.contains("name")) {
-                fillField(box, name1);
-            } else if (h.contains("age") || id.contains("age")) {
-                fillField(box, age1);
-            } else if (h.contains("gender") || id.contains("gender")) {
-                fillField(box, gender1);
+        // Step 1: English popup par click
+        if (!languageClicked) {
+            if (clickEnglish(root)) {
+                languageClicked = true;
+                Toast.makeText(this, "English selected", Toast.LENGTH_SHORT).show();
+                return;
             }
         }
 
-        Toast.makeText(this, dbg.toString(), Toast.LENGTH_LONG).show();
+        // Step 2: Hamburger menu (≡) par click
+        if (!menuClicked) {
+            if (clickByDesc(root, "navigation") || clickByDesc(root, "menu") || clickByDesc(root, "drawer")) {
+                menuClicked = true;
+                Toast.makeText(this, "Menu clicked", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
+        // Step 3: LOGIN / REGISTER par click
+        if (!loginClicked) {
+            if (clickByText(root, "login / register") || clickByText(root, "login/register")) {
+                loginClicked = true;
+                Toast.makeText(this, "Login/Register clicked", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
+        // Step 4: Login boxes fill karein (sirf jab login clicked ho chuka ho)
+        if (loginClicked) {
+            SharedPreferences prefs = getSharedPreferences("PKData", Context.MODE_PRIVATE);
+            String userId = prefs.getString("userId", "");
+            String password = prefs.getString("password", "");
+            String mpin = prefs.getString("mpin", "");
+
+            List<AccessibilityNodeInfo> editBoxes = findAllInputs(root);
+            if (editBoxes == null || editBoxes.isEmpty()) return;
+
+            for (AccessibilityNodeInfo box : editBoxes) {
+                CharSequence hint = box.getHintText();
+                String h = hint != null ? hint.toString().toLowerCase() : "";
+                String id = box.getViewIdResourceName() != null ? box.getViewIdResourceName().toLowerCase() : "";
+
+                if (id.contains("user") || h.contains("user") || h.contains("username")) {
+                    fillField(box, userId);
+                } else if (id.contains("pass") || h.contains("password")) {
+                    fillField(box, password);
+                } else if (id.contains("mpin") || h.contains("mpin")) {
+                    fillField(box, mpin);
+                }
+            }
+        }
+    }
+
+    private boolean clickEnglish(AccessibilityNodeInfo root) {
+        if (root == null) return false;
+        CharSequence text = root.getText();
+        CharSequence desc = root.getContentDescription();
+        String t = text != null ? text.toString().trim().toLowerCase() : "";
+        String d = desc != null ? desc.toString().trim().toLowerCase() : "";
+
+        if (t.equals("english") || d.equals("english") || t.contains("english")) {
+            AccessibilityNodeInfo clickable = root;
+            while (clickable != null && !clickable.isClickable()) {
+                clickable = clickable.getParent();
+            }
+            if (clickable != null) {
+                clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                return true;
+            }
+            root.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            return true;
+        }
+
+        int childCount = root.getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            AccessibilityNodeInfo child = root.getChild(i);
+            if (child != null && clickEnglish(child)) return true;
+        }
+        return false;
     }
 
     private boolean clickByText(AccessibilityNodeInfo root, String textToFind) {
@@ -159,8 +198,8 @@ public class AutoFillService extends AccessibilityService {
         CharSequence className = root.getClassName();
         if (className != null) {
             String cls = className.toString().toLowerCase();
-            if (cls.contains("edittext") || cls.contains("textinput") || cls.contains("view")) {
-                if (root.isEditable() || root.isFocusable()) {
+            if (cls.contains("edittext") || cls.contains("textinput")) {
+                if (root.isEditable()) {
                     result.add(root);
                 }
             }
