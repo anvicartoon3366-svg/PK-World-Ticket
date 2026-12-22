@@ -39,28 +39,17 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
-        // 15s: English popup
         webView.postDelayed(this::clickEnglish, 15000);
-        // 18s: Hamburger menu
         webView.postDelayed(this::clickHamburger, 18000);
-        // 21s: LOGIN / REGISTER
         webView.postDelayed(this::clickLoginRegister, 21000);
-        // 23s: Login popup fill (User ID, Password)
         webView.postDelayed(this::fillLogin, 23000);
-        // 25s: Sign In click
         webView.postDelayed(this::clickSignIn, 25000);
-        // 27s: Station From fill
         webView.postDelayed(this::fillFrom, 27000);
-        // 29s: Station To fill
-        webView.postDelayed(this::fillTo, 29000);
-        // 31s: Date fill
-        webView.postDelayed(this::fillDate, 31000);
-        // 33s: Quota select
-        webView.postDelayed(this::selectQuota, 33000);
-        // 35s: Class select
-        webView.postDelayed(this::selectClass, 35000);
-        // 37s: Search Trains click
-        webView.postDelayed(this::clickSearch, 37000);
+        webView.postDelayed(this::fillTo, 30000);
+        webView.postDelayed(this::fillDate, 33000);
+        webView.postDelayed(this::selectQuota, 36000);
+        webView.postDelayed(this::selectClass, 38000);
+        webView.postDelayed(this::clickSearch, 40000);
     }
 
     private void clickEnglish() {
@@ -126,7 +115,20 @@ public class WebViewActivity extends AppCompatActivity {
         webView.evaluateJavascript(
             "javascript:(function(){" +
             "var el = document.querySelector('input[id*=\"origin\"], input[placeholder*=\"From\"]');" +
-            "if(el){ el.focus(); el.value = '" + from + "'; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "if(!el) return;" +
+            "el.focus();" +
+            "el.value = '" + from + "';" +
+            "el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "setTimeout(function(){" +
+            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "  for(var i=0; i<items.length; i++){" +
+            "    var txt = (items[i].innerText || '').toLowerCase();" +
+            "    if(txt.indexOf('" + from.toLowerCase() + "') !== -1){" +
+            "      items[i].click(); break;" +
+            "    }" +
+            "  }" +
+            "}, 1500);" +
             "})()", null);
     }
 
@@ -134,7 +136,20 @@ public class WebViewActivity extends AppCompatActivity {
         webView.evaluateJavascript(
             "javascript:(function(){" +
             "var el = document.querySelector('input[id*=\"destination\"], input[placeholder*=\"To\"]');" +
-            "if(el){ el.focus(); el.value = '" + to + "'; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "if(!el) return;" +
+            "el.focus();" +
+            "el.value = '" + to + "';" +
+            "el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "setTimeout(function(){" +
+            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "  for(var i=0; i<items.length; i++){" +
+            "    var txt = (items[i].innerText || '').toLowerCase();" +
+            "    if(txt.indexOf('" + to.toLowerCase() + "') !== -1){" +
+            "      items[i].click(); break;" +
+            "    }" +
+            "  }" +
+            "}, 1500);" +
             "})()", null);
     }
 
@@ -147,12 +162,16 @@ public class WebViewActivity extends AppCompatActivity {
             "  var id = (inputs[i].id || '').toLowerCase();" +
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
-            "    var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;" +
-            "    setter.call(el, '" + date + "');" +
-            "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
-            "    el.dispatchEvent(new Event('blur', {bubbles:true}));" +
-            "    break;" +
+            "    el.click();" +
+            "    setTimeout(function(){" +
+            "      var cells = document.querySelectorAll('td, .ui-datepicker-calendar a, .p-datepicker-calendar a');" +
+            "      for(var j=0; j<cells.length; j++){" +
+            "        var txt = (cells[j].innerText || '').trim();" +
+            "        if(txt === '" + date.split("/")[0] + "'){" +
+            "          cells[j].click(); break;" +
+            "        }" +
+            "      }" +
+            "    }, 1500);" +
             "  }" +
             "}" +
             "})()", null);
