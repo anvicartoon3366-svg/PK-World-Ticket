@@ -214,6 +214,7 @@ public class MainActivity extends AppCompatActivity {
 
         btnStartAutoBook.setOnClickListener(v -> {
             saveAllDetails();
+            getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", true).apply();
             Toast.makeText(this, "PK World Ticket: IRCTC khul raha hai...", Toast.LENGTH_LONG).show();
             startActivity(new Intent(MainActivity.this, WebViewActivity.class));
         });
