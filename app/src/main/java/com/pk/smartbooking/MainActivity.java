@@ -1,383 +1,241 @@
 package com.pk.smartbooking;
 
-import android.app.DatePickerDialog;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.view.View;
-import android.widget.*;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import androidx.appcompat.app.AppCompatActivity;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import java.io.IOException;
-import java.util.*;
-import okhttp3.*;
 
-public class MainActivity extends AppCompatActivity {
+public class WebViewActivity extends AppCompatActivity {
 
-    EditText etUserId, etPassword, etMpin, etFrom, etTo, etTrainNo;
-    TextView tvFromSuggestion, tvToSuggestion, tvDate;
-    LinearLayout llTrainList, llPassengers;
-    Spinner spinnerAccounts, spinnerQuota, spinnerClass;
-    RadioGroup rgPayment;
-    Button btnSaveAccount, btnSearchTrains, btnPickDate, btnAddPassenger, btnSaveDetails, btnStartAutoBook;
-
-    List<LinearLayout> passengerRows = new ArrayList<>();
-    Map<String, String> stationMap = new HashMap<>();
-    OkHttpClient client = new OkHttpClient();
-    String API_KEY = "re_live_3b5a9178ccd44897053d0386aa988b16";
+    private WebView webView;
+    private String userId, password, mpin, from, to, date, quota, trainClass;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        etUserId = findViewById(R.id.etUserId);
-        etPassword = findViewById(R.id.etPassword);
-        etMpin = findViewById(R.id.etMpin);
-        etFrom = findViewById(R.id.etFrom);
-        etTo = findViewById(R.id.etTo);
-        etTrainNo = findViewById(R.id.etTrainNo);
-        tvFromSuggestion = findViewById(R.id.tvFromSuggestion);
-        tvToSuggestion = findViewById(R.id.tvToSuggestion);
-        tvDate = findViewById(R.id.tvDate);
-        llTrainList = findViewById(R.id.llTrainList);
-        llPassengers = findViewById(R.id.llPassengers);
-        spinnerAccounts = findViewById(R.id.spinnerAccounts);
-        spinnerQuota = findViewById(R.id.spinnerQuota);
-        spinnerClass = findViewById(R.id.spinnerClass);
-        rgPayment = findViewById(R.id.rgPayment);
-        btnSaveAccount = findViewById(R.id.btnSaveAccount);
-        btnSearchTrains = findViewById(R.id.btnSearchTrains);
-        btnPickDate = findViewById(R.id.btnPickDate);
-        btnAddPassenger = findViewById(R.id.btnAddPassenger);
-        btnSaveDetails = findViewById(R.id.btnSaveDetails);
-        btnStartAutoBook = findViewById(R.id.btnStartAutoBook);
-
-        initStationData();
-
-        String[] quotas = {"General", "Tatkal", "Premium Tatkal", "Ladies", "Senior Citizen"};
-        ArrayAdapter<String> qa = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, quotas);
-        qa.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerQuota.setAdapter(qa);
-
-        String[] classes = {"SL", "3A", "2A", "1A"};
-        ArrayAdapter<String> ca = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, classes);
-        ca.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerClass.setAdapter(ca);
-
-        loadAccountsSpinner();
-
-        spinnerAccounts.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                String s = spinnerAccounts.getSelectedItem().toString();
-                if (s.contains("|")) {
-                    String[] parts = s.split("\\|");
-                    etUserId.setText(parts[0].trim());
-                    etPassword.setText(parts[1].trim());
-                    if (parts.length > 2) etMpin.setText(parts[2].trim());
-                }
-            }
-            public void onNothingSelected(AdapterView<?> p) {}
-        });
-
-        btnSaveAccount.setOnClickListener(v -> {
-            String uid = etUserId.getText().toString().trim();
-            String pass = etPassword.getText().toString().trim();
-            String mpin = etMpin.getText().toString().trim();
-            if (uid.isEmpty() || pass.isEmpty()) {
-                Toast.makeText(this, "User ID aur Password daaliye", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            SharedPreferences prefs = getSharedPreferences("PKAccounts", MODE_PRIVATE);
-            String acc = prefs.getString("accounts", "");
-            String entry = uid + "|" + pass + "|" + mpin;
-            if (!acc.contains(entry)) {
-                acc = acc.isEmpty() ? entry : acc + ";" + entry;
-                prefs.edit().putString("accounts", acc).apply();
-            }
-            loadAccountsSpinner();
-            Toast.makeText(this, "Account Save Ho Gaya!", Toast.LENGTH_SHORT).show();
-        });
-
-        etFrom.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-                String inp = s.toString().toLowerCase().trim();
-                if (stationMap.containsKey(inp)) {
-                    String full = stationMap.get(inp);
-                    tvFromSuggestion.setText(full);
-                    tvFromSuggestion.setOnClickListener(v -> etFrom.setText(full));
-                } else tvFromSuggestion.setText("");
-            }
-            public void afterTextChanged(Editable s) {}
-        });
-
-        etTo.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-                String inp = s.toString().toLowerCase().trim();
-                if (stationMap.containsKey(inp)) {
-                    String full = stationMap.get(inp);
-                    tvToSuggestion.setText(full);
-                    tvToSuggestion.setOnClickListener(v -> etTo.setText(full));
-                } else tvToSuggestion.setText("");
-            }
-            public void afterTextChanged(Editable s) {}
-        });
+        setContentView(R.layout.activity_webview);
 
         SharedPreferences prefs = getSharedPreferences("PKData", MODE_PRIVATE);
-        etUserId.setText(prefs.getString("userId", ""));
-        etPassword.setText(prefs.getString("password", ""));
-        etMpin.setText(prefs.getString("mpin", ""));
-        etFrom.setText(prefs.getString("from", ""));
-        etTo.setText(prefs.getString("to", ""));
-        etTrainNo.setText(prefs.getString("trainNo", ""));
-        tvDate.setText(prefs.getString("date", "No date selected"));
+        userId = prefs.getString("userId", "");
+        password = prefs.getString("password", "");
+        mpin = prefs.getString("mpin", "");
+        from = prefs.getString("from", "");
+        to = prefs.getString("to", "");
+        date = prefs.getString("date", "");
+        quota = prefs.getString("quota", "General");
+        trainClass = prefs.getString("class", "SL");
 
-        addPassengerRow(prefs.getString("name1", ""), prefs.getString("age1", ""), prefs.getString("gender1", ""));
-        addPassengerRow(prefs.getString("name2", ""), prefs.getString("age2", ""), prefs.getString("gender2", ""));
+        webView = findViewById(R.id.webView);
+        WebSettings ws = webView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setLoadWithOverviewMode(true);
+        ws.setUseWideViewPort(true);
+        webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
 
-        btnPickDate.setOnClickListener(v -> {
-            Calendar c = Calendar.getInstance();
-            new DatePickerDialog(this, (view, y, m, d) -> {
-                tvDate.setText(String.format("%02d/%02d/%04d", d, m + 1, y));
-            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
-        });
+        webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
-        btnSearchTrains.setOnClickListener(v -> {
-            String from = etFrom.getText().toString().trim().toUpperCase();
-            String to = etTo.getText().toString().trim().toUpperCase();
-            String date = tvDate.getText().toString();
-            if (from.isEmpty() || to.isEmpty() || date.equals("No date selected")) {
-                Toast.makeText(this, "From, To aur Date select kijiye!", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            String fromCode = extractCode(from);
-            String toCode = extractCode(to);
-            String[] parts = date.split("/");
-            String apiDate = parts[2] + "-" + parts[1] + "-" + parts[0];
-            llTrainList.removeAllViews();
-            Toast.makeText(this, "Trains dhoondhe ja rahe hain...", Toast.LENGTH_SHORT).show();
-
-            String url = "https://api.irctc.dev/api/v1/trains/search?from=" + fromCode + "&to=" + toCode + "&date=" + apiDate;
-            Request req = new Request.Builder().url(url).header("x-api-key", API_KEY).header("accept", "application/json").build();
-
-            client.newCall(req).enqueue(new Callback() {
-                public void onFailure(Call call, IOException e) {
-                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "API error: " + e.getMessage(), Toast.LENGTH_LONG).show());
-                }
-                public void onResponse(Call call, Response response) throws IOException {
-                    String body = response.body().string();
-                    runOnUiThread(() -> {
-                        try {
-                            JSONObject json = new JSONObject(body);
-                            if (!json.getBoolean("success")) {
-                                Toast.makeText(MainActivity.this, "Trains nahi mili", Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            JSONArray data = json.getJSONArray("data");
-                            for (int i = 0; i < data.length(); i++) {
-                                JSONObject t = data.getJSONObject(i);
-                                String tNo = t.getString("trainNo");
-                                String tName = t.getString("trainName");
-                                String full = tNo + " - " + tName;
-                                Button b = new Button(MainActivity.this);
-                                b.setText(full);
-                                b.setAllCaps(false);
-                                b.setOnClickListener(v2 -> {
-                                    etTrainNo.setText(tNo);
-                                    Toast.makeText(MainActivity.this, "Selected: " + full, Toast.LENGTH_SHORT).show();
-                                });
-                                llTrainList.addView(b);
-                            }
-                        } catch (Exception e) {
-                            Toast.makeText(MainActivity.this, "Parse error: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                        }
-                    });
-                }
-            });
-        });
-
-        btnAddPassenger.setOnClickListener(v -> {
-            if (passengerRows.size() >= 6) {
-                Toast.makeText(this, "Max 6 passengers", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            addPassengerRow("", "", "");
-        });
-
-        btnSaveDetails.setOnClickListener(v -> saveAllDetails());
-
-        btnStartAutoBook.setOnClickListener(v -> {
-            saveAllDetails();
-            getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", true).apply();
-            Toast.makeText(this, "PK World Ticket: IRCTC khul raha hai...", Toast.LENGTH_LONG).show();
-            startActivity(new Intent(MainActivity.this, WebViewActivity.class));
-        });
+        // 15s: English popup
+        webView.postDelayed(this::clickEnglish, 15000);
+        // 18s: Hamburger menu
+        webView.postDelayed(this::clickHamburger, 18000);
+        // 21s: LOGIN / REGISTER
+        webView.postDelayed(this::clickLoginRegister, 21000);
+        // 23s: Login popup fill
+        webView.postDelayed(this::fillLogin, 23000);
+        // 25s: Sign In click
+        webView.postDelayed(this::clickSignIn, 25000);
+        // 27s: From station fill + dropdown select
+        webView.postDelayed(this::fillFrom, 27000);
+        // 30s: To station fill + dropdown select
+        webView.postDelayed(this::fillTo, 30000);
+        // 33s: Date fill (calendar)
+        webView.postDelayed(this::fillDate, 33000);
+        // 36s: Quota select
+        webView.postDelayed(this::selectQuota, 36000);
+        // 38s: Class select
+        webView.postDelayed(this::selectClass, 38000);
+        // 40s: Search Trains click
+        webView.postDelayed(this::clickSearch, 40000);
     }
 
-    private String extractCode(String full) {
-        int s = full.lastIndexOf("(");
-        int e = full.lastIndexOf(")");
-        if (s != -1 && e != -1 && e > s) return full.substring(s + 1, e);
-        return full;
+    private void clickEnglish() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var els = document.querySelectorAll('button, a, div');" +
+            "for(var i=0; i<els.length; i++){" +
+            "  var txt = els[i].innerText || els[i].textContent || '';" +
+            "  if(txt.trim().toLowerCase() === 'english'){ els[i].click(); break; }" +
+            "}" +
+            "})()", null);
     }
 
-    private void initStationData() {
-        stationMap.put("ndls", "NEW DELHI (NDLS)");
-        stationMap.put("bsb", "VARANASI JN (BSB)");
-        stationMap.put("jnu", "JAUNPUR JN (JNU)");
-        stationMap.put("jop", "JAUNPUR CITY (JOP)");
-        stationMap.put("ltt", "LOKMANYA TILAK TERMINUS (LTT)");
-        stationMap.put("adi", "AHMEDABAD JN (ADI)");
-        stationMap.put("nadl", "NADIAD JN (ND)");
-        stationMap.put("nd", "NADIAD JN (ND)");
-        stationMap.put("bpl", "BHOPAL (BPL)");
-        stationMap.put("hbj", "HABIBGANJ (HBJ)");
-        stationMap.put("rkmp", "RANI KAMLAPATI (RKMP)");
-        stationMap.put("jhs", "JHANSI JN (JHS)");
-        stationMap.put("gwl", "GWALIOR (GWL)");
-        stationMap.put("agc", "AGRA CANTT (AGC)");
-        stationMap.put("cnb", "KANPUR CENTRAL (CNB)");
-        stationMap.put("lko", "LUCKNOW (LKO)");
-        stationMap.put("ljn", "LUCKNOW JN (LJN)");
-        stationMap.put("pryj", "PRAYAGRAJ JN (PRYJ)");
-        stationMap.put("pnbe", "PATNA JN (PNBE)");
-        stationMap.put("rjpb", "RAJENDRA NAGAR (RJPB)");
-        stationMap.put("ghy", "GUWAHATI (GHY)");
-        stationMap.put("kyq", "KAMAKHYA (KYQ)");
-        stationMap.put("hwh", "HOWRAH JN (HWH)");
-        stationMap.put("sdah", "SEALDAH (SDAH)");
-        stationMap.put("koaa", "KOLKATA (KOAA)");
-        stationMap.put("mas", "MGR CHENNAI CENTRAL (MAS)");
-        stationMap.put("sbc", "KSR BENGALURU (SBC)");
-        stationMap.put("ypr", "YESVANTPUR JN (YPR)");
-        stationMap.put("sc", "SECUNDERABAD JN (SC)");
-        stationMap.put("hyb", "HYDERABAD DECCAN (HYB)");
-        stationMap.put("pune", "PUNE JN (PUNE)");
-        stationMap.put("st", "SURAT (ST)");
-        stationMap.put("brc", "VADODARA JN (BRC)");
-        stationMap.put("rtm", "RATLAM JN (RTM)");
-        stationMap.put("indb", "INDORE JN (INDB)");
-        stationMap.put("jbp", "JABALPUR (JBP)");
-        stationMap.put("ngp", "NAGPUR (NGP)");
-        stationMap.put("r", "RAIPUR JN (R)");
-        stationMap.put("bsp", "BILASPUR JN (BSP)");
-        stationMap.put("rnc", "RANCHI (RNC)");
-        stationMap.put("tata", "TATANAGAR JN (TATA)");
-        stationMap.put("dhn", "DHANBAD JN (DHN)");
-        stationMap.put("asn", "ASANSOL JN (ASN)");
-        stationMap.put("dgr", "DURGAPUR (DGR)");
-        stationMap.put("mldt", "MALDA TOWN (MLDT)");
-        stationMap.put("njp", "NEW JALPAIGURI (NJP)");
-        stationMap.put("kota", "KOTA JN (KOTA)");
-        stationMap.put("jp", "JAIPUR (JP)");
-        stationMap.put("ju", "JODHPUR JN (JU)");
-        stationMap.put("udz", "UDAIPUR CITY (UDZ)");
-        stationMap.put("aii", "AJMER JN (AII)");
-        stationMap.put("mtj", "MATHURA JN (MTJ)");
-        stationMap.put("aljn", "ALIGARH JN (ALJN)");
-        stationMap.put("mb", "MORADABAD (MB)");
-        stationMap.put("be", "BAREILLY (BE)");
-        stationMap.put("gkp", "GORAKHPUR JN (GKP)");
-        stationMap.put("ddn", "DEHRADUN (DDN)");
-        stationMap.put("hw", "HARIDWAR JN (HW)");
-        stationMap.put("asr", "AMRITSAR JN (ASR)");
-        stationMap.put("jat", "JAMMU TAWI (JAT)");
-        stationMap.put("cdg", "CHANDIGARH (CDG)");
-        stationMap.put("ldh", "LUDHIANA JN (LDH)");
-        stationMap.put("bti", "BATHINDA JN (BTI)");
-        stationMap.put("rjt", "RAJKOT JN (RJT)");
-        stationMap.put("bvc", "BHAVNAGAR TERMINUS (BVC)");
-        stationMap.put("jam", "JAMNAGAR (JAM)");
-        stationMap.put("gimb", "GANDHIDHAM JN (GIMB)");
-        stationMap.put("mao", "MADGAON (MAO)");
-        stationMap.put("maq", "MANGALURU CNTL (MAQ)");
-        stationMap.put("ers", "ERNAKULAM JN (ERS)");
-        stationMap.put("tvc", "THIRUVANANTHAPURAM (TVC)");
-        stationMap.put("cbe", "COIMBATORE JN (CBE)");
-        stationMap.put("mdu", "MADURAI JN (MDU)");
-        stationMap.put("vskp", "VISAKHAPATNAM (VSKP)");
-        stationMap.put("bza", "VIJAYAWADA JN (BZA)");
-        stationMap.put("bbs", "BHUBANESWAR (BBS)");
-        stationMap.put("puri", "PURI (PURI)");
-        stationMap.put("ctc", "CUTTACK (CTC)");
-        stationMap.put("dbrg", "DIBRUGARH (DBRG)");
-        stationMap.put("scl", "SILCHAR (SCL)");
+    private void clickHamburger() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var menuBtn = document.querySelector('button[aria-label*=\"menu\"], .hamburger, .menu-icon, .navbar-toggler');" +
+            "if(menuBtn){ menuBtn.click(); return; }" +
+            "var all = document.querySelectorAll('button, a, span, i');" +
+            "for(var j=0; j<all.length; j++){" +
+            "  var cls = (all[j].className || '').toString().toLowerCase();" +
+            "  var aria = (all[j].getAttribute('aria-label') || '').toLowerCase();" +
+            "  if(cls.indexOf('menu') !== -1 || aria.indexOf('menu') !== -1){ all[j].click(); break; }" +
+            "}" +
+            "})()", null);
     }
 
-    private void loadAccountsSpinner() {
-        SharedPreferences prefs = getSharedPreferences("PKAccounts", MODE_PRIVATE);
-        String accounts = prefs.getString("accounts", "");
-        List<String> list = new ArrayList<>();
-        list.add("-- Select Account --");
-        if (!accounts.isEmpty()) {
-            for (String a : accounts.split(";")) list.add(a);
-        }
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, list);
-        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerAccounts.setAdapter(ad);
+    private void clickLoginRegister() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var all = document.querySelectorAll('button, a, div, span');" +
+            "for(var j=0; j<all.length; j++){" +
+            "  var txt = (all[j].innerText || all[j].textContent || '').trim().toLowerCase();" +
+            "  if(txt === 'login / register' || txt === 'login/register'){ all[j].click(); break; }" +
+            "}" +
+            "})()", null);
     }
 
-    private void addPassengerRow(String name, String age, String gender) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        EditText eName = new EditText(this);
-        eName.setHint("Name");
-        eName.setText(name);
-        eName.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f));
-
-        EditText eAge = new EditText(this);
-        eAge.setHint("Age");
-        eAge.setText(age);
-        eAge.setInputType(InputType.TYPE_CLASS_NUMBER);
-        eAge.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.6f));
-
-        EditText eGender = new EditText(this);
-        eGender.setHint("M/F");
-        eGender.setText(gender);
-        eGender.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.6f));
-
-        row.addView(eName);
-        row.addView(eAge);
-        row.addView(eGender);
-        llPassengers.addView(row);
-        passengerRows.add(row);
+    private void fillLogin() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "function setVal(sel, val){" +
+            "  var el = document.querySelector(sel);" +
+            "  if(el){ el.value = val; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "}" +
+            "setVal('input[formcontrolname=\"userName\"], input[id*=\"user\"], input[placeholder*=\"User\"]', '" + userId + "');" +
+            "setVal('input[formcontrolname=\"password\"], input[id*=\"pass\"], input[placeholder*=\"Password\"]', '" + password + "');" +
+            "})()", null);
     }
 
-    private void saveAllDetails() {
-        SharedPreferences.Editor ed = getSharedPreferences("PKData", MODE_PRIVATE).edit();
-        ed.putString("userId", etUserId.getText().toString());
-        ed.putString("password", etPassword.getText().toString());
-        ed.putString("mpin", etMpin.getText().toString());
-        ed.putString("from", etFrom.getText().toString());
-        ed.putString("to", etTo.getText().toString());
-        ed.putString("trainNo", etTrainNo.getText().toString());
-        ed.putString("quota", spinnerQuota.getSelectedItem().toString());
-        ed.putString("class", spinnerClass.getSelectedItem().toString());
-        ed.putString("date", tvDate.getText().toString());
+    private void clickSignIn() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var els = document.querySelectorAll('button, input[type=\"submit\"]');" +
+            "for(var i=0; i<els.length; i++){" +
+            "  var txt = (els[i].innerText || els[i].value || '').trim().toLowerCase();" +
+            "  if(txt === 'sign in' || txt === 'login' || txt === 'signin'){ els[i].click(); break; }" +
+            "}" +
+            "})()", null);
+    }
 
-        RadioButton rb = findViewById(rgPayment.getCheckedRadioButtonId());
-        ed.putString("paymentMethod", rb != null ? rb.getText().toString() : "PhonePe/UPI QR");
+    private void fillFrom() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var el = document.querySelector('input[id*=\"origin\"], input[placeholder*=\"From\"]');" +
+            "if(!el) return;" +
+            "el.focus();" +
+            "el.value = '" + from + "';" +
+            "el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "setTimeout(function(){" +
+            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "  for(var i=0; i<items.length; i++){" +
+            "    var txt = (items[i].innerText || '').toLowerCase();" +
+            "    if(txt.indexOf('" + from.toLowerCase() + "') !== -1){" +
+            "      items[i].click(); break;" +
+            "    }" +
+            "  }" +
+            "}, 1500);" +
+            "})()", null);
+    }
 
-        for (int i = 0; i < passengerRows.size(); i++) {
-            LinearLayout row = passengerRows.get(i);
-            EditText n = (EditText) row.getChildAt(0);
-            EditText a = (EditText) row.getChildAt(1);
-            EditText g = (EditText) row.getChildAt(2);
-            ed.putString("name" + (i + 1), n.getText().toString());
-            ed.putString("age" + (i + 1), a.getText().toString());
-            ed.putString("gender" + (i + 1), g.getText().toString());
-        }
-        ed.apply();
-        Toast.makeText(this, "Saari Details Save Ho Gayi!", Toast.LENGTH_SHORT).show();
+    private void fillTo() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var el = document.querySelector('input[id*=\"destination\"], input[placeholder*=\"To\"]');" +
+            "if(!el) return;" +
+            "el.focus();" +
+            "el.value = '" + to + "';" +
+            "el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "setTimeout(function(){" +
+            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "  for(var i=0; i<items.length; i++){" +
+            "    var txt = (items[i].innerText || '').toLowerCase();" +
+            "    if(txt.indexOf('" + to.toLowerCase() + "') !== -1){" +
+            "      items[i].click(); break;" +
+            "    }" +
+            "  }" +
+            "}, 1500);" +
+            "})()", null);
+    }
+
+    private void fillDate() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var inputs = document.querySelectorAll('input');" +
+            "for(var i=0; i<inputs.length; i++){" +
+            "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
+            "  var id = (inputs[i].id || '').toLowerCase();" +
+            "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
+            "    var el = inputs[i];" +
+            "    el.click();" +
+            "    setTimeout(function(){" +
+            "      var cells = document.querySelectorAll('td, .ui-datepicker-calendar a, .p-datepicker-calendar a');" +
+            "      for(var j=0; j<cells.length; j++){" +
+            "        var txt = (cells[j].innerText || '').trim();" +
+            "        if(txt === '" + date.split("/")[0] + "'){" +
+            "          cells[j].click(); break;" +
+            "        }" +
+            "      }" +
+            "    }, 1500);" +
+            "  }" +
+            "}" +
+            "})()", null);
+    }
+
+    private void selectQuota() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var sel = document.querySelector('select[id*=\"quota\"], select[formcontrolname*=\"quota\"]');" +
+            "if(sel){ sel.value = '" + quota + "'; sel.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "})()", null);
+    }
+
+    private void selectClass() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var sel = document.querySelector('select[id*=\"class\"], select[formcontrolname*=\"class\"]');" +
+            "if(sel){ sel.value = '" + trainClass + "'; sel.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "})()", null);
+    }
+
+    private void clickSearch() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var btns = document.querySelectorAll('button');" +
+            "for(var i=0; i<btns.length; i++){" +
+            "  var txt = (btns[i].innerText || '').trim().toLowerCase();" +
+            "  if(txt === 'search trains' || txt === 'search'){" +
+            "    btns[i].scrollIntoView();" +
+            "    btns[i].click();" +
+            "    return;" +
+            "  }" +
+            "}" +
+            "})()", null);
+    }
+
+    public class WebAppInterface {
+        @JavascriptInterface public void clickEnglish() { runOnUiThread(() -> clickEnglish()); }
+        @JavascriptInterface public void clickHamburger() { runOnUiThread(() -> clickHamburger()); }
+        @JavascriptInterface public void clickLoginRegister() { runOnUiThread(() -> clickLoginRegister()); }
+        @JavascriptInterface public void fillLogin() { runOnUiThread(() -> fillLogin()); }
+        @JavascriptInterface public void clickSignIn() { runOnUiThread(() -> clickSignIn()); }
+        @JavascriptInterface public void fillFrom() { runOnUiThread(() -> fillFrom()); }
+        @JavascriptInterface public void fillTo() { runOnUiThread(() -> fillTo()); }
+        @JavascriptInterface public void fillDate() { runOnUiThread(() -> fillDate()); }
+        @JavascriptInterface public void selectQuota() { runOnUiThread(() -> selectQuota()); }
+        @JavascriptInterface public void selectClass() { runOnUiThread(() -> selectClass()); }
+        @JavascriptInterface public void clickSearch() { runOnUiThread(() -> clickSearch()); }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).apply();
     }
 }
