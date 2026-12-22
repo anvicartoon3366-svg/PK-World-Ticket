@@ -158,25 +158,27 @@ public class WebViewActivity extends AppCompatActivity {
     private void fillDate() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
-            "var day = '" + date.split("/")[0] + "';" +
             "var inputs = document.querySelectorAll('input');" +
             "for(var i=0; i<inputs.length; i++){" +
             "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
             "  var id = (inputs[i].id || '').toLowerCase();" +
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
+            "    el.focus();" +
             "    el.click();" +
-            "    setTimeout(function(){" +
-            "      var cells = document.querySelectorAll('td, a, span');" +
-            "      for(var j=0; j<cells.length; j++){" +
-            "        var txt = (cells[j].innerText || '').trim();" +
-            "        var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "        var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "        if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "          cells[j].click(); break;" +
-            "        }" +
-            "      }" +
-            "    }, 2000);" +
+            "    var val = '" + date + "';" +
+            "    el.value = '';" +
+            "    for(var k=0; k<val.length; k++){" +
+            "      var ch = val.charAt(k);" +
+            "      el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
+            "      el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
+            "      el.value += ch;" +
+            "      el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "      el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
+            "    }" +
+            "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "    el.dispatchEvent(new Event('blur', {bubbles:true}));" +
+            "    break;" +
             "  }" +
             "}" +
             "})()", null);
