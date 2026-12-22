@@ -35,7 +35,10 @@ public class AutoFillService extends AccessibilityService {
         if (pkg == null) return;
         if (!pkg.toString().toLowerCase().contains("com.pk.smartbooking")) return;
 
-        // 1. Language popup: "English" text wale node par click
+        SharedPreferences prefsCheck = getSharedPreferences("PKData", Context.MODE_PRIVATE);
+        if (!prefsCheck.getBoolean("autoFillActive", false)) return;
+
+        // 1. Language popup: "English" par click
         if (clickByText(root, "english")) {
             Toast.makeText(this, "English clicked", Toast.LENGTH_SHORT).show();
             return;
@@ -99,7 +102,6 @@ public class AutoFillService extends AccessibilityService {
         Toast.makeText(this, dbg.toString(), Toast.LENGTH_LONG).show();
     }
 
-    // Text ke aadhar par node dhoondh kar click karein (chahe clickable ho ya na ho)
     private boolean clickByText(AccessibilityNodeInfo root, String textToFind) {
         if (root == null) return false;
         CharSequence text = root.getText();
@@ -108,7 +110,6 @@ public class AutoFillService extends AccessibilityService {
         String d = desc != null ? desc.toString().toLowerCase() : "";
 
         if (t.contains(textToFind) || d.contains(textToFind)) {
-            // Clickable parent dhoondhein
             AccessibilityNodeInfo clickable = root;
             while (clickable != null && !clickable.isClickable()) {
                 clickable = clickable.getParent();
@@ -151,7 +152,6 @@ public class AutoFillService extends AccessibilityService {
         return false;
     }
 
-    // WebView ke saare inputs dhoondhein (EditText ya editable View)
     private List<AccessibilityNodeInfo> findAllInputs(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> result = new ArrayList<>();
         if (root == null) return result;
