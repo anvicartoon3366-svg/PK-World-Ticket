@@ -22,15 +22,11 @@ public class WebViewActivity extends AppCompatActivity {
         userId = prefs.getString("userId", "");
         password = prefs.getString("password", "");
         mpin = prefs.getString("mpin", "");
-        from = prefs.getString("from", "");
-        to = prefs.getString("to", "");
+        from = extractCode(prefs.getString("from", ""));
+        to = extractCode(prefs.getString("to", ""));
         date = prefs.getString("date", "");
         quota = prefs.getString("quota", "General");
         trainClass = prefs.getString("class", "SL");
-
-        // Short code nikaalein
-        from = extractCode(from);
-        to = extractCode(to);
 
         webView = findViewById(R.id.webView);
         WebSettings ws = webView.getSettings();
@@ -53,8 +49,8 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillDate, 41000);
         webView.postDelayed(this::selectQuota, 47000);
         webView.postDelayed(this::selectClass, 49000);
-        webView.postDelayed(this::clickSearch, 52000);
-        webView.postDelayed(this::clickFirstTrain, 58000);
+        webView.postDelayed(this::clickSearch, 53000);
+        webView.postDelayed(this::clickFirstTrain, 60000);
     }
 
     private String extractCode(String full) {
@@ -134,17 +130,24 @@ public class WebViewActivity extends AppCompatActivity {
             "var i = 0;" +
             "function typeChar(){" +
             "  if(i >= val.length){" +
-            "    setTimeout(function(){" +
+            "    var attempts = 0;" +
+            "    var timer = setInterval(function(){" +
+            "      attempts++;" +
             "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
-            "      if(items.length > 0) items[0].click();" +
-            "    }, 2000);" +
+            "      for(var j=0; j<items.length; j++){" +
+            "        var txt = (items[j].innerText || '').toLowerCase();" +
+            "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
+            "          items[j].click(); clearInterval(timer); return;" +
+            "        }" +
+            "      }" +
+            "      if(items.length > 0){ items[0].click(); clearInterval(timer); }" +
+            "      if(attempts > 8) clearInterval(timer);" +
+            "    }, 500);" +
             "    return;" +
             "  }" +
-            "  var ch = val.charAt(i);" +
-            "  el.value += ch;" +
+            "  el.value += val.charAt(i);" +
             "  el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "  i++;" +
-            "  setTimeout(typeChar, 100);" +
+            "  i++; setTimeout(typeChar, 100);" +
             "}" +
             "typeChar();" +
             "})()", null);
@@ -160,17 +163,24 @@ public class WebViewActivity extends AppCompatActivity {
             "var i = 0;" +
             "function typeChar(){" +
             "  if(i >= val.length){" +
-            "    setTimeout(function(){" +
+            "    var attempts = 0;" +
+            "    var timer = setInterval(function(){" +
+            "      attempts++;" +
             "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
-            "      if(items.length > 0) items[0].click();" +
-            "    }, 2000);" +
+            "      for(var j=0; j<items.length; j++){" +
+            "        var txt = (items[j].innerText || '').toLowerCase();" +
+            "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
+            "          items[j].click(); clearInterval(timer); return;" +
+            "        }" +
+            "      }" +
+            "      if(items.length > 0){ items[0].click(); clearInterval(timer); }" +
+            "      if(attempts > 8) clearInterval(timer);" +
+            "    }, 500);" +
             "    return;" +
             "  }" +
-            "  var ch = val.charAt(i);" +
-            "  el.value += ch;" +
+            "  el.value += val.charAt(i);" +
             "  el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "  i++;" +
-            "  setTimeout(typeChar, 100);" +
+            "  i++; setTimeout(typeChar, 100);" +
             "}" +
             "typeChar();" +
             "})()", null);
@@ -187,17 +197,20 @@ public class WebViewActivity extends AppCompatActivity {
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
             "    el.click();" +
-            "    setTimeout(function(){" +
+            "    var attempts = 0;" +
+            "    var timer = setInterval(function(){" +
+            "      attempts++;" +
             "      var cells = document.querySelectorAll('td, a, span, button, div');" +
             "      for(var j=0; j<cells.length; j++){" +
             "        var txt = (cells[j].innerText || '').trim();" +
             "        var cls = (cells[j].className || '').toString().toLowerCase();" +
             "        var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
             "        if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "          cells[j].click(); return;" +
+            "          cells[j].click(); clearInterval(timer); return;" +
             "        }" +
             "      }" +
-            "    }, 2000);" +
+            "      if(attempts > 10) clearInterval(timer);" +
+            "    }, 500);" +
             "  }" +
             "}" +
             "})()", null);
