@@ -201,38 +201,34 @@ public class WebViewActivity extends AppCompatActivity {
             "    setTimeout(function(){" +
             "      document.body.click();" +
             "      setTimeout(function(){" +
-            "        el.dispatchEvent(new MouseEvent('mousedown', {bubbles:true}));" +
-            "        el.dispatchEvent(new MouseEvent('mouseup', {bubbles:true}));" +
-            "        el.dispatchEvent(new MouseEvent('click', {bubbles:true}));" +
             "        el.focus();" +
-            "        setTimeout(function(){" +
-            "          var val = '" + date + "';" +
-            "          var idx = 0;" +
-            "          function typeChar(){" +
-            "            if(idx >= val.length){" +
-            "              setTimeout(function(){" +
-            "                var cells = document.querySelectorAll('td, a, span, button, div');" +
-            "                for(var j=0; j<cells.length; j++){" +
-            "                  var txt = (cells[j].innerText || '').trim();" +
-            "                  var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "                  var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "                  if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "                    cells[j].click(); return;" +
-            "                  }" +
+            "        el.click();" +
+            "        var val = '" + date + "';" +
+            "        var idx = 0;" +
+            "        function typeChar(){" +
+            "          if(idx >= val.length){" +
+            "            setTimeout(function(){" +
+            "              var cells = document.querySelectorAll('td, a, span, button, div');" +
+            "              for(var j=0; j<cells.length; j++){" +
+            "                var txt = (cells[j].innerText || '').trim();" +
+            "                var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "                var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "                if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
+            "                  cells[j].click(); return;" +
             "                }" +
-            "              }, 2000);" +
-            "              return;" +
-            "            }" +
-            "            var ch = val.charAt(idx);" +
-            "            el.value += ch;" +
-            "            el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "            el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
-            "            el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
-            "            el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
-            "            idx++; setTimeout(typeChar, 120);" +
+            "              }" +
+            "            }, 2000);" +
+            "            return;" +
             "          }" +
-            "          typeChar();" +
-            "        }, 500);" +
+            "          var ch = val.charAt(idx);" +
+            "          el.value += ch;" +
+            "          el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
+            "          idx++; setTimeout(typeChar, 120);" +
+            "        }" +
+            "        typeChar();" +
             "      }, 2000);" +
             "    }, 1000);" +
             "  }" +
