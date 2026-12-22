@@ -193,7 +193,8 @@ public class WebViewActivity extends AppCompatActivity {
             "  var id = (inputs[i].id || '').toLowerCase();" +
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
-            "    el.focus(); el.click();" +
+            "    el.focus();" +
+            "    el.click();" +
             "    var val = '" + date + "';" +
             "    var idx = 0;" +
             "    function typeChar(){" +
