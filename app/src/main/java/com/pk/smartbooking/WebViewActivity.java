@@ -204,7 +204,9 @@ public class WebViewActivity extends AppCompatActivity {
             "    var timer = setInterval(function(){" +
             "      attempts++;" +
             "      var heading = document.querySelector('.ui-datepicker-title, .p-datepicker-title, .mat-calendar-period-button');" +
-            "      if(heading && heading.innerText.trim() === targetMonth){" +
+            "      if(!heading){ if(attempts > 20) clearInterval(timer); return; }" +
+            "      var headingText = heading.innerText.trim();" +
+            "      if(headingText === targetMonth){" +
             "        clearInterval(timer);" +
             "        var cells = document.querySelectorAll('td, a, span, button');" +
             "        for(var j=0; j<cells.length; j++){" +
@@ -217,9 +219,19 @@ public class WebViewActivity extends AppCompatActivity {
             "        }" +
             "        return;" +
             "      }" +
-            "      var nextBtn = document.querySelector('.ui-datepicker-next, .p-datepicker-next, .mat-calendar-next-button');" +
-            "      if(nextBtn){ nextBtn.click(); }" +
-            "      if(attempts > 20) clearInterval(timer);" +
+            "      var parts = headingText.split(' ');" +
+            "      var currentMonthIdx = monthNames.indexOf(parts[0]);" +
+            "      var currentYear = parseInt(parts[1]);" +
+            "      var currentTotal = currentYear * 12 + currentMonthIdx;" +
+            "      var targetTotal = year * 12 + (month - 1);" +
+            "      if(targetTotal > currentTotal){" +
+            "        var nextBtn = document.querySelector('.ui-datepicker-next, .p-datepicker-next, .mat-calendar-next-button');" +
+            "        if(nextBtn){ nextBtn.click(); }" +
+            "      } else {" +
+            "        var prevBtn = document.querySelector('.ui-datepicker-prev, .p-datepicker-prev, .mat-calendar-previous-button');" +
+            "        if(prevBtn){ prevBtn.click(); }" +
+            "      }" +
+            "      if(attempts > 30) clearInterval(timer);" +
             "    }, 700);" +
             "  }" +
             "}" +
