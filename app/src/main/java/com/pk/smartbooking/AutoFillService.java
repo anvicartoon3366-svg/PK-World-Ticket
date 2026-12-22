@@ -13,6 +13,7 @@ import java.util.List;
 public class AutoFillService extends AccessibilityService {
 
     private long lastRun = 0;
+    private long lastClick = 0;
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -36,12 +37,25 @@ public class AutoFillService extends AccessibilityService {
         String packageName = pkg.toString().toLowerCase();
         if (!packageName.contains("com.pk.smartbooking")) return;
 
-        // 1. Language popup ko auto-close karein ("English" ya "हिंदी" par click)
-        if (clickLanguagePopup(root)) {
-            Toast.makeText(this, "Language popup close kiya", Toast.LENGTH_SHORT).show();
+        // 1. Language popup: pehle English par click
+        if (clickLanguageEnglish(root)) {
+            Toast.makeText(this, "English selected", Toast.LENGTH_SHORT).show();
             return;
         }
 
+        // 2. Hamburger menu (≡) par click - jo teen lines wala icon hai
+        if (clickHamburger(root)) {
+            Toast.makeText(this, "Menu khula", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // 3. Menu mein LOGIN / REGISTER par click
+        if (clickLoginRegister(root)) {
+            Toast.makeText(this, "Login/Register clicked", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // 4. Login page ke boxes fill karein
         SharedPreferences prefs = getSharedPreferences("PKData", Context.MODE_PRIVATE);
         String userId = prefs.getString("userId", "");
         String password = prefs.getString("password", "");
@@ -67,22 +81,17 @@ public class AutoFillService extends AccessibilityService {
                 dbg.append("[").append(i).append("] h=").append(h).append(" id=").append(id).append(" ");
             }
 
-            // Station boxes (IRCTC train search page)
             if (id.contains("origin") || h.contains("from")) {
                 fillField(box, from);
             } else if (id.contains("destination") || h.contains("to")) {
                 fillField(box, to);
-            }
-            // Login boxes
-            else if (id.contains("user") || h.contains("user") || h.contains("login")) {
+            } else if (id.contains("user") || h.contains("user") || h.contains("login")) {
                 fillField(box, userId);
             } else if (id.contains("pass") || h.contains("password")) {
                 fillField(box, password);
             } else if (id.contains("mpin") || h.contains("mpin")) {
                 fillField(box, mpin);
-            }
-            // Passenger boxes
-            else if (h.contains("name") || id.contains("name")) {
+            } else if (h.contains("name") || id.contains("name")) {
                 fillField(box, name1);
             } else if (h.contains("age") || id.contains("age")) {
                 fillField(box, age1);
@@ -94,8 +103,8 @@ public class AutoFillService extends AccessibilityService {
         Toast.makeText(this, dbg.toString(), Toast.LENGTH_LONG).show();
     }
 
-    // Language popup ke "English" ya "हिंदी" button ko click karein
-    private boolean clickLanguagePopup(AccessibilityNodeInfo root) {
+    // Pehle "English" button dhoondh kar click karein
+    private boolean clickLanguageEnglish(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> clickables = findAllClickables(root);
         for (AccessibilityNodeInfo node : clickables) {
             CharSequence text = node.getText();
@@ -103,7 +112,44 @@ public class AutoFillService extends AccessibilityService {
             String t = text != null ? text.toString().toLowerCase() : "";
             String d = desc != null ? desc.toString().toLowerCase() : "";
 
-            if (t.contains("english") || t.contains("हिंदी") || d.contains("english") || d.contains("हिंदी")) {
+            if (t.contains("english") || d.contains("english")) {
+                long now = System.currentTimeMillis();
+                if (now - lastClick < 2000) return false;
+                lastClick = now;
+                node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Hamburger menu (≡) par click - aksar contentDescription "Open navigation drawer" hota hai
+    private boolean clickHamburger(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> clickables = findAllClickables(root);
+        for (AccessibilityNodeInfo node : clickables) {
+            CharSequence desc = node.getContentDescription();
+            String d = desc != null ? desc.toString().toLowerCase() : "";
+            if (d.contains("navigation") || d.contains("menu") || d.contains("drawer")) {
+                long now = System.currentTimeMillis();
+                if (now - lastClick < 2000) return false;
+                lastClick = now;
+                node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Menu mein "LOGIN / REGISTER" par click
+    private boolean clickLoginRegister(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> clickables = findAllClickables(root);
+        for (AccessibilityNodeInfo node : clickables) {
+            CharSequence text = node.getText();
+            String t = text != null ? text.toString().toLowerCase() : "";
+            if (t.contains("login / register") || t.contains("login/register")) {
+                long now = System.currentTimeMillis();
+                if (now - lastClick < 2000) return false;
+                lastClick = now;
                 node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                 return true;
             }
@@ -114,10 +160,7 @@ public class AutoFillService extends AccessibilityService {
     private List<AccessibilityNodeInfo> findAllClickables(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> result = new ArrayList<>();
         if (root == null) return result;
-
-        if (root.isClickable()) {
-            result.add(root);
-        }
+        if (root.isClickable()) result.add(root);
 
         int childCount = root.getChildCount();
         for (int i = 0; i < childCount; i++) {
