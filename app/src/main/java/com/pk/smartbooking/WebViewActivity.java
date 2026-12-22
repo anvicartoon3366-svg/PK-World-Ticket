@@ -167,10 +167,12 @@ public class WebViewActivity extends AppCompatActivity {
             "    var el = inputs[i];" +
             "    el.click();" +
             "    setTimeout(function(){" +
-            "      var cells = document.querySelectorAll('td, a, span, div');" +
+            "      var cells = document.querySelectorAll('td, a, span');" +
             "      for(var j=0; j<cells.length; j++){" +
             "        var txt = (cells[j].innerText || '').trim();" +
-            "        if(txt === day){" +
+            "        var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "        var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "        if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
             "          cells[j].click(); break;" +
             "        }" +
             "      }" +
