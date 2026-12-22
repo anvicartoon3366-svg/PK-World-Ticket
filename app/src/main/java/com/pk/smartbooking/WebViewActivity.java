@@ -193,7 +193,13 @@ public class WebViewActivity extends AppCompatActivity {
             "  var id = (inputs[i].id || '').toLowerCase();" +
             "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
             "    var el = inputs[i];" +
-            "    el.focus(); el.click();" +
+            "    el.focus();" +
+            "    el.click();" +
+            "    var rect = el.getBoundingClientRect();" +
+            "    var clickX = rect.right - 5;" +
+            "    var clickY = rect.top + rect.height / 2;" +
+            "    var event = new MouseEvent('click', {bubbles:true, clientX:clickX, clientY:clickY});" +
+            "    el.dispatchEvent(event);" +
             "    setTimeout(function(){" +
             "      var cur = el.value;" +
             "      var delIdx = cur.length;" +
