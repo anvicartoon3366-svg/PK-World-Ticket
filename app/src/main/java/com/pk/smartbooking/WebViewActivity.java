@@ -45,11 +45,11 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillLogin, 23000);
         webView.postDelayed(this::clickSignIn, 25000);
         webView.postDelayed(this::fillFrom, 27000);
-        webView.postDelayed(this::fillTo, 30000);
-        webView.postDelayed(this::fillDate, 33000);
-        webView.postDelayed(this::selectQuota, 36000);
-        webView.postDelayed(this::selectClass, 38000);
-        webView.postDelayed(this::clickSearch, 41000);
+        webView.postDelayed(this::fillTo, 32000);
+        webView.postDelayed(this::fillDate, 37000);
+        webView.postDelayed(this::selectQuota, 41000);
+        webView.postDelayed(this::selectClass, 43000);
+        webView.postDelayed(this::clickSearch, 46000);
     }
 
     private void clickEnglish() {
@@ -117,11 +117,12 @@ public class WebViewActivity extends AppCompatActivity {
             "var el = document.querySelector('input[id*=\"origin\"], input[placeholder*=\"From\"]');" +
             "if(!el) return;" +
             "el.focus();" +
+            "el.click();" +
             "el.value = '" + from + "';" +
             "el.dispatchEvent(new Event('input', {bubbles:true}));" +
             "el.dispatchEvent(new Event('change', {bubbles:true}));" +
             "setTimeout(function(){" +
-            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item, li');" +
             "  for(var i=0; i<items.length; i++){" +
             "    var txt = (items[i].innerText || '').toLowerCase();" +
             "    if(txt.indexOf('" + from.toLowerCase() + "') !== -1){" +
@@ -138,11 +139,12 @@ public class WebViewActivity extends AppCompatActivity {
             "var el = document.querySelector('input[id*=\"destination\"], input[placeholder*=\"To\"]');" +
             "if(!el) return;" +
             "el.focus();" +
+            "el.click();" +
             "el.value = '" + to + "';" +
             "el.dispatchEvent(new Event('input', {bubbles:true}));" +
             "el.dispatchEvent(new Event('change', {bubbles:true}));" +
             "setTimeout(function(){" +
-            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "  var items = document.querySelectorAll('ul li, .dropdown-item, [role=\"option\"], .ui-dropdown-item, li');" +
             "  for(var i=0; i<items.length; i++){" +
             "    var txt = (items[i].innerText || '').toLowerCase();" +
             "    if(txt.indexOf('" + to.toLowerCase() + "') !== -1){" +
@@ -156,6 +158,7 @@ public class WebViewActivity extends AppCompatActivity {
     private void fillDate() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
+            "var day = '" + date.split("/")[0] + "';" +
             "var inputs = document.querySelectorAll('input');" +
             "for(var i=0; i<inputs.length; i++){" +
             "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
@@ -164,10 +167,10 @@ public class WebViewActivity extends AppCompatActivity {
             "    var el = inputs[i];" +
             "    el.click();" +
             "    setTimeout(function(){" +
-            "      var cells = document.querySelectorAll('td, .ui-datepicker-calendar a, .p-datepicker-calendar a');" +
+            "      var cells = document.querySelectorAll('td, a, span, div');" +
             "      for(var j=0; j<cells.length; j++){" +
             "        var txt = (cells[j].innerText || '').trim();" +
-            "        if(txt === '" + date.split("/")[0] + "'){" +
+            "        if(txt === day){" +
             "          cells[j].click(); break;" +
             "        }" +
             "      }" +
