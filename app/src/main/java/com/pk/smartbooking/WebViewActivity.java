@@ -11,44 +11,65 @@ import androidx.appcompat.app.AppCompatActivity;
 public class WebViewActivity extends AppCompatActivity {
 
     private WebView webView;
+    private String userId, password, mpin, from, to, date, quota, trainClass;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_webview);
 
-        webView = findViewById(R.id.webView);
-        WebSettings webSettings = webView.getSettings();
-        webSettings.setJavaScriptEnabled(true);
-        webSettings.setDomStorageEnabled(true);
-        webSettings.setLoadWithOverviewMode(true);
-        webSettings.setUseWideViewPort(true);
-        webView.setWebViewClient(new WebViewClient());
+        SharedPreferences prefs = getSharedPreferences("PKData", MODE_PRIVATE);
+        userId = prefs.getString("userId", "");
+        password = prefs.getString("password", "");
+        mpin = prefs.getString("mpin", "");
+        from = prefs.getString("from", "");
+        to = prefs.getString("to", "");
+        date = prefs.getString("date", "");
+        quota = prefs.getString("quota", "General");
+        trainClass = prefs.getString("class", "SL");
 
+        webView = findViewById(R.id.webView);
+        WebSettings ws = webView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setLoadWithOverviewMode(true);
+        ws.setUseWideViewPort(true);
+        webView.setWebViewClient(new WebViewClient());
         webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
-        // 15 second baad English popup click
+        // 15s: English popup
         webView.postDelayed(this::clickEnglish, 15000);
-
-        // English click ke 3 second baad hamburger menu (≡) click
+        // 18s: Hamburger menu
         webView.postDelayed(this::clickHamburger, 18000);
-
-        // Menu click ke 3 second baad LOGIN / REGISTER click
+        // 21s: LOGIN / REGISTER
         webView.postDelayed(this::clickLoginRegister, 21000);
+        // 23s: Login popup fill (User ID, Password)
+        webView.postDelayed(this::fillLogin, 23000);
+        // 25s: Sign In click
+        webView.postDelayed(this::clickSignIn, 25000);
+        // 27s: Station From fill
+        webView.postDelayed(this::fillFrom, 27000);
+        // 29s: Station To fill
+        webView.postDelayed(this::fillTo, 29000);
+        // 31s: Date fill
+        webView.postDelayed(this::fillDate, 31000);
+        // 33s: Quota select
+        webView.postDelayed(this::selectQuota, 33000);
+        // 35s: Class select
+        webView.postDelayed(this::selectClass, 35000);
+        // 37s: Search Trains click
+        webView.postDelayed(this::clickSearch, 37000);
     }
 
     private void clickEnglish() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
-            "var buttons = document.querySelectorAll('button, a, div');" +
-            "for(var i=0; i<buttons.length; i++){" +
-            "  var txt = buttons[i].innerText || buttons[i].textContent || '';" +
-            "  if(txt.trim().toLowerCase() === 'english'){" +
-            "    buttons[i].click();" +
-            "    break;" +
-            "  }" +
+            "var els = document.querySelectorAll('button, a, div');" +
+            "for(var i=0; i<els.length; i++){" +
+            "  var txt = els[i].innerText || els[i].textContent || '';" +
+            "  if(txt.trim().toLowerCase() === 'english'){ els[i].click(); break; }" +
             "}" +
             "})()", null);
     }
@@ -56,16 +77,13 @@ public class WebViewActivity extends AppCompatActivity {
     private void clickHamburger() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
-            "var menuBtn = document.querySelector('button[aria-label*=\"menu\"], button[aria-label*=\"Menu\"], .hamburger, .menu-icon, .navbar-toggler');" +
+            "var menuBtn = document.querySelector('button[aria-label*=\"menu\"], .hamburger, .menu-icon, .navbar-toggler');" +
             "if(menuBtn){ menuBtn.click(); return; }" +
             "var all = document.querySelectorAll('button, a, span, i');" +
             "for(var j=0; j<all.length; j++){" +
-            "  var txt = (all[j].innerText || all[j].textContent || '').trim();" +
             "  var cls = (all[j].className || '').toString().toLowerCase();" +
             "  var aria = (all[j].getAttribute('aria-label') || '').toLowerCase();" +
-            "  if(cls.indexOf('menu') !== -1 || aria.indexOf('menu') !== -1 || txt === '☰' || txt === '≡'){" +
-            "    all[j].click(); break;" +
-            "  }" +
+            "  if(cls.indexOf('menu') !== -1 || aria.indexOf('menu') !== -1){ all[j].click(); break; }" +
             "}" +
             "})()", null);
     }
@@ -76,20 +94,97 @@ public class WebViewActivity extends AppCompatActivity {
             "var all = document.querySelectorAll('button, a, div, span');" +
             "for(var j=0; j<all.length; j++){" +
             "  var txt = (all[j].innerText || all[j].textContent || '').trim().toLowerCase();" +
-            "  if(txt === 'login / register' || txt === 'login/register'){" +
-            "    all[j].click(); break;" +
-            "  }" +
+            "  if(txt === 'login / register' || txt === 'login/register'){ all[j].click(); break; }" +
+            "}" +
+            "})()", null);
+    }
+
+    private void fillLogin() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "function setVal(sel, val){" +
+            "  var el = document.querySelector(sel);" +
+            "  if(el){ el.value = val; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "}" +
+            "setVal('input[formcontrolname=\"userName\"], input[id*=\"user\"], input[placeholder*=\"User\"]', '" + userId + "');" +
+            "setVal('input[formcontrolname=\"password\"], input[id*=\"pass\"], input[placeholder*=\"Password\"]', '" + password + "');" +
+            "})()", null);
+    }
+
+    private void clickSignIn() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var els = document.querySelectorAll('button, input[type=\"submit\"]');" +
+            "for(var i=0; i<els.length; i++){" +
+            "  var txt = (els[i].innerText || els[i].value || '').trim().toLowerCase();" +
+            "  if(txt === 'sign in' || txt === 'login' || txt === 'signin'){ els[i].click(); break; }" +
+            "}" +
+            "})()", null);
+    }
+
+    private void fillFrom() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var el = document.querySelector('input[id*=\"origin\"], input[placeholder*=\"From\"]');" +
+            "if(el){ el.focus(); el.value = '" + from + "'; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "})()", null);
+    }
+
+    private void fillTo() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var el = document.querySelector('input[id*=\"destination\"], input[placeholder*=\"To\"]');" +
+            "if(el){ el.focus(); el.value = '" + to + "'; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "})()", null);
+    }
+
+    private void fillDate() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var el = document.querySelector('input[placeholder*=\"DD/MM\"], input[id*=\"date\"]');" +
+            "if(el){ el.value = '" + date + "'; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "})()", null);
+    }
+
+    private void selectQuota() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var sel = document.querySelector('select[id*=\"quota\"], select[formcontrolname*=\"quota\"]');" +
+            "if(sel){ sel.value = '" + quota + "'; sel.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "})()", null);
+    }
+
+    private void selectClass() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var sel = document.querySelector('select[id*=\"class\"], select[formcontrolname*=\"class\"]');" +
+            "if(sel){ sel.value = '" + trainClass + "'; sel.dispatchEvent(new Event('change', {bubbles:true})); }" +
+            "})()", null);
+    }
+
+    private void clickSearch() {
+        webView.evaluateJavascript(
+            "javascript:(function(){" +
+            "var els = document.querySelectorAll('button, input[type=\"submit\"]');" +
+            "for(var i=0; i<els.length; i++){" +
+            "  var txt = (els[i].innerText || els[i].value || '').trim().toLowerCase();" +
+            "  if(txt.indexOf('search') !== -1 || txt.indexOf('find train') !== -1){ els[i].click(); break; }" +
             "}" +
             "})()", null);
     }
 
     public class WebAppInterface {
-        @JavascriptInterface
-        public void clickEnglish() { runOnUiThread(() -> clickEnglish()); }
-        @JavascriptInterface
-        public void clickHamburger() { runOnUiThread(() -> clickHamburger()); }
-        @JavascriptInterface
-        public void clickLoginRegister() { runOnUiThread(() -> clickLoginRegister()); }
+        @JavascriptInterface public void clickEnglish() { runOnUiThread(() -> clickEnglish()); }
+        @JavascriptInterface public void clickHamburger() { runOnUiThread(() -> clickHamburger()); }
+        @JavascriptInterface public void clickLoginRegister() { runOnUiThread(() -> clickLoginRegister()); }
+        @JavascriptInterface public void fillLogin() { runOnUiThread(() -> fillLogin()); }
+        @JavascriptInterface public void clickSignIn() { runOnUiThread(() -> clickSignIn()); }
+        @JavascriptInterface public void fillFrom() { runOnUiThread(() -> fillFrom()); }
+        @JavascriptInterface public void fillTo() { runOnUiThread(() -> fillTo()); }
+        @JavascriptInterface public void fillDate() { runOnUiThread(() -> fillDate()); }
+        @JavascriptInterface public void selectQuota() { runOnUiThread(() -> selectQuota()); }
+        @JavascriptInterface public void selectClass() { runOnUiThread(() -> selectClass()); }
+        @JavascriptInterface public void clickSearch() { runOnUiThread(() -> clickSearch()); }
     }
 
     @Override
