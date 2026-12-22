@@ -36,10 +36,18 @@ public class AutoFillService extends AccessibilityService {
         String packageName = pkg.toString().toLowerCase();
         if (!packageName.contains("com.pk.smartbooking")) return;
 
+        // 1. Language popup ko auto-close karein ("English" ya "हिंदी" par click)
+        if (clickLanguagePopup(root)) {
+            Toast.makeText(this, "Language popup close kiya", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         SharedPreferences prefs = getSharedPreferences("PKData", Context.MODE_PRIVATE);
         String userId = prefs.getString("userId", "");
         String password = prefs.getString("password", "");
         String mpin = prefs.getString("mpin", "");
+        String from = prefs.getString("from", "");
+        String to = prefs.getString("to", "");
         String name1 = prefs.getString("name1", "");
         String age1 = prefs.getString("age1", "");
         String gender1 = prefs.getString("gender1", "");
@@ -59,17 +67,21 @@ public class AutoFillService extends AccessibilityService {
                 dbg.append("[").append(i).append("] h=").append(h).append(" id=").append(id).append(" ");
             }
 
-            // Login page logic: pehla box = User ID, doosra = Password/MPIN
-            if (i == 0) {
-                fillField(box, userId);
-            } else if (i == 1) {
-                if (!mpin.isEmpty() && mpin.length() == 4) {
-                    fillField(box, mpin);
-                } else if (!password.isEmpty()) {
-                    fillField(box, password);
-                }
+            // Station boxes (IRCTC train search page)
+            if (id.contains("origin") || h.contains("from")) {
+                fillField(box, from);
+            } else if (id.contains("destination") || h.contains("to")) {
+                fillField(box, to);
             }
-            // Baaki boxes (passenger form ke liye)
+            // Login boxes
+            else if (id.contains("user") || h.contains("user") || h.contains("login")) {
+                fillField(box, userId);
+            } else if (id.contains("pass") || h.contains("password")) {
+                fillField(box, password);
+            } else if (id.contains("mpin") || h.contains("mpin")) {
+                fillField(box, mpin);
+            }
+            // Passenger boxes
             else if (h.contains("name") || id.contains("name")) {
                 fillField(box, name1);
             } else if (h.contains("age") || id.contains("age")) {
@@ -80,6 +92,39 @@ public class AutoFillService extends AccessibilityService {
         }
 
         Toast.makeText(this, dbg.toString(), Toast.LENGTH_LONG).show();
+    }
+
+    // Language popup ke "English" ya "हिंदी" button ko click karein
+    private boolean clickLanguagePopup(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> clickables = findAllClickables(root);
+        for (AccessibilityNodeInfo node : clickables) {
+            CharSequence text = node.getText();
+            CharSequence desc = node.getContentDescription();
+            String t = text != null ? text.toString().toLowerCase() : "";
+            String d = desc != null ? desc.toString().toLowerCase() : "";
+
+            if (t.contains("english") || t.contains("हिंदी") || d.contains("english") || d.contains("हिंदी")) {
+                node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<AccessibilityNodeInfo> findAllClickables(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> result = new ArrayList<>();
+        if (root == null) return result;
+
+        if (root.isClickable()) {
+            result.add(root);
+        }
+
+        int childCount = root.getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            AccessibilityNodeInfo child = root.getChild(i);
+            if (child != null) result.addAll(findAllClickables(child));
+        }
+        return result;
     }
 
     private List<AccessibilityNodeInfo> findAllEditTexts(AccessibilityNodeInfo root) {
