@@ -199,38 +199,33 @@ public class WebViewActivity extends AppCompatActivity {
             "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
             "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
             "    setTimeout(function(){" +
-            "      document.body.click();" +
-            "      setTimeout(function(){" +
-            "        el.focus();" +
-            "        el.click();" +
-            "        var val = '" + date + "';" +
-            "        var idx = 0;" +
-            "        function typeChar(){" +
-            "          if(idx >= val.length){" +
-            "            setTimeout(function(){" +
-            "              var cells = document.querySelectorAll('td, a, span, button, div');" +
-            "              for(var j=0; j<cells.length; j++){" +
-            "                var txt = (cells[j].innerText || '').trim();" +
-            "                var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "                var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "                if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "                  cells[j].click(); return;" +
-            "                }" +
+            "      var val = '" + date + "';" +
+            "      var idx = 0;" +
+            "      function typeChar(){" +
+            "        if(idx >= val.length){" +
+            "          setTimeout(function(){" +
+            "            var cells = document.querySelectorAll('td, a, span, button, div');" +
+            "            for(var j=0; j<cells.length; j++){" +
+            "              var txt = (cells[j].innerText || '').trim();" +
+            "              var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "              var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "              if(txt.length > 0 && txt.length <= 2 && !isNaN(txt) && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
+            "                cells[j].click(); return;" +
             "              }" +
-            "            }, 2000);" +
-            "            return;" +
-            "          }" +
-            "          var ch = val.charAt(idx);" +
-            "          el.value += ch;" +
-            "          el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "          el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
-            "          el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
-            "          el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
-            "          idx++; setTimeout(typeChar, 120);" +
+            "            }" +
+            "          }, 1000);" +
+            "          return;" +
             "        }" +
-            "        typeChar();" +
-            "      }, 2000);" +
-            "    }, 1000);" +
+            "        var ch = val.charAt(idx);" +
+            "        el.value += ch;" +
+            "        el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "        el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
+            "        el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
+            "        el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
+            "        idx++; setTimeout(typeChar, 120);" +
+            "      }" +
+            "      typeChar();" +
+            "    }, 2000);" +
             "  }" +
             "}" +
             "})()", null);
