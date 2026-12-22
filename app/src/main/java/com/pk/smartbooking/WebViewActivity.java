@@ -47,10 +47,10 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillFrom, 27000);
         webView.postDelayed(this::fillTo, 34000);
         webView.postDelayed(this::fillDate, 41000);
-        webView.postDelayed(this::selectQuota, 51000);
-        webView.postDelayed(this::selectClass, 53000);
-        webView.postDelayed(this::clickSearch, 56000);
-        webView.postDelayed(this::clickFirstTrain, 63000);
+        webView.postDelayed(this::selectQuota, 53000);
+        webView.postDelayed(this::selectClass, 55000);
+        webView.postDelayed(this::clickSearch, 58000);
+        webView.postDelayed(this::clickFirstTrain, 65000);
     }
 
     private String extractCode(String full) {
@@ -190,8 +190,10 @@ public class WebViewActivity extends AppCompatActivity {
             "var day = '" + date.split("/")[0] + "';" +
             "var month = parseInt('" + date.split("/")[1] + "');" +
             "var year = parseInt('" + date.split("/")[2] + "');" +
-            "var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];" +
-            "var targetMonth = monthNames[month-1] + ' ' + year;" +
+            "var today = new Date();" +
+            "var todayMonth = today.getMonth() + 1;" +
+            "var todayYear = today.getFullYear();" +
+            "var diff = (year - todayYear) * 12 + (month - todayMonth);" +
             "var inputs = document.querySelectorAll('input');" +
             "for(var i=0; i<inputs.length; i++){" +
             "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
@@ -200,29 +202,28 @@ public class WebViewActivity extends AppCompatActivity {
             "    var el = inputs[i];" +
             "    el.focus();" +
             "    el.click();" +
-            "    var attempts = 0;" +
+            "    var clicked = 0;" +
             "    var timer = setInterval(function(){" +
-            "      attempts++;" +
-            "      var heading = document.querySelector('.ui-datepicker-title, .p-datepicker-title, .mat-calendar-period-button, .mat-calendar-header');" +
-            "      if(!heading){ if(attempts > 20) clearInterval(timer); return; }" +
-            "      var headingText = heading.innerText.trim();" +
-            "      if(headingText.indexOf(targetMonth) !== -1){" +
+            "      if(clicked >= diff){" +
             "        clearInterval(timer);" +
-            "        var cells = document.querySelectorAll('td, a, span, button');" +
-            "        for(var j=0; j<cells.length; j++){" +
-            "          var txt = (cells[j].innerText || '').trim();" +
-            "          var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "          var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "          if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "            cells[j].click(); return;" +
+            "        setTimeout(function(){" +
+            "          var cells = document.querySelectorAll('td, a, span, button');" +
+            "          for(var j=0; j<cells.length; j++){" +
+            "            var txt = (cells[j].innerText || '').trim();" +
+            "            var cls = (cells[j].className || '').toString().toLowerCase();" +
+            "            var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
+            "            if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
+            "              cells[j].click(); return;" +
+            "            }" +
             "          }" +
-            "        }" +
+            "        }, 1000);" +
             "        return;" +
             "      }" +
             "      var nextBtn = document.querySelector('.ui-datepicker-next, .p-datepicker-next, .mat-calendar-next-button');" +
             "      if(nextBtn){ nextBtn.click(); }" +
-            "      if(attempts > 30) clearInterval(timer);" +
-            "    }, 700);" +
+            "      clicked++;" +
+            "      if(clicked > 30) clearInterval(timer);" +
+            "    }, 800);" +
             "  }" +
             "}" +
             "})()", null);
