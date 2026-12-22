@@ -202,6 +202,7 @@ public class WebViewActivity extends AppCompatActivity {
             "      document.body.click();" +
             "      setTimeout(function(){" +
             "        el.focus();" +
+            "        el.click();" +
             "        var val = '" + date + "';" +
             "        var idx = 0;" +
             "        function typeChar(){" +
@@ -219,9 +220,13 @@ public class WebViewActivity extends AppCompatActivity {
             "            }, 2000);" +
             "            return;" +
             "          }" +
-            "          el.value += val.charAt(idx);" +
+            "          var ch = val.charAt(idx);" +
+            "          el.value += ch;" +
             "          el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "          idx++; setTimeout(typeChar, 100);" +
+            "          el.dispatchEvent(new KeyboardEvent('keydown', {key:ch, bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keypress', {key:ch, bubbles:true}));" +
+            "          el.dispatchEvent(new KeyboardEvent('keyup', {key:ch, bubbles:true}));" +
+            "          idx++; setTimeout(typeChar, 120);" +
             "        }" +
             "        typeChar();" +
             "      }, 2000);" +
