@@ -195,6 +195,9 @@ public class WebViewActivity extends AppCompatActivity {
             "    var el = inputs[i];" +
             "    el.focus();" +
             "    el.click();" +
+            "    el.value = '';" +
+            "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
             "    var val = '" + date + "';" +
             "    var idx = 0;" +
             "    function typeChar(){" +
