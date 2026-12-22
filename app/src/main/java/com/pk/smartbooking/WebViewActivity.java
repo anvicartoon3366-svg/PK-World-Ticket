@@ -46,11 +46,12 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::clickSignIn, 25000);
         webView.postDelayed(this::fillFrom, 27000);
         webView.postDelayed(this::fillTo, 34000);
-        webView.postDelayed(this::fillDate, 41000);
-        webView.postDelayed(this::selectQuota, 51000);
-        webView.postDelayed(this::selectClass, 53000);
-        webView.postDelayed(this::clickSearch, 56000);
-        webView.postDelayed(this::clickFirstTrain, 63000);
+        // Date fill ab AutoFillService karega (41s par flag set hoga)
+        webView.postDelayed(this::activateDateFill, 41000);
+        webView.postDelayed(this::selectQuota, 53000);
+        webView.postDelayed(this::selectClass, 55000);
+        webView.postDelayed(this::clickSearch, 58000);
+        webView.postDelayed(this::clickFirstTrain, 65000);
     }
 
     private String extractCode(String full) {
@@ -59,6 +60,10 @@ public class WebViewActivity extends AppCompatActivity {
         int e = full.lastIndexOf(")");
         if (s != -1 && e != -1 && e > s) return full.substring(s + 1, e);
         return full;
+    }
+
+    private void activateDateFill() {
+        getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("fillDateNow", true).apply();
     }
 
     private void clickEnglish() {
@@ -184,46 +189,6 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    private void fillDate() {
-        webView.evaluateJavascript(
-            "javascript:(function(){" +
-            "var day = '" + date.split("/")[0] + "';" +
-            "var inputs = document.querySelectorAll('input');" +
-            "for(var i=0; i<inputs.length; i++){" +
-            "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
-            "  var id = (inputs[i].id || '').toLowerCase();" +
-            "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
-            "    var el = inputs[i];" +
-            "    el.focus();" +
-            "    el.click();" +
-            "    setTimeout(function(){" +
-            "      var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;" +
-            "      setter.call(el, '');" +
-            "      el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "      el.dispatchEvent(new Event('change', {bubbles:true}));" +
-            "      setTimeout(function(){" +
-            "        setter.call(el, '" + date + "');" +
-            "        el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "        el.dispatchEvent(new Event('change', {bubbles:true}));" +
-            "        el.dispatchEvent(new Event('blur', {bubbles:true}));" +
-            "        setTimeout(function(){" +
-            "          var cells = document.querySelectorAll('td, a, span, button');" +
-            "          for(var j=0; j<cells.length; j++){" +
-            "            var txt = (cells[j].innerText || '').trim();" +
-            "            var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "            var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "            if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "              cells[j].click(); return;" +
-            "            }" +
-            "          }" +
-            "        }, 1500);" +
-            "      }, 1500);" +
-            "    }, 2000);" +
-            "  }" +
-            "}" +
-            "})()", null);
-    }
-
     private void selectQuota() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -274,7 +239,6 @@ public class WebViewActivity extends AppCompatActivity {
         @JavascriptInterface public void clickSignIn() { runOnUiThread(() -> clickSignIn()); }
         @JavascriptInterface public void fillFrom() { runOnUiThread(() -> fillFrom()); }
         @JavascriptInterface public void fillTo() { runOnUiThread(() -> fillTo()); }
-        @JavascriptInterface public void fillDate() { runOnUiThread(() -> fillDate()); }
         @JavascriptInterface public void selectQuota() { runOnUiThread(() -> selectQuota()); }
         @JavascriptInterface public void selectClass() { runOnUiThread(() -> selectClass()); }
         @JavascriptInterface public void clickSearch() { runOnUiThread(() -> clickSearch()); }
@@ -284,6 +248,6 @@ public class WebViewActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).apply();
+        getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).putBoolean("fillDateNow", false).apply();
     }
 }
