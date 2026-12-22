@@ -13,7 +13,6 @@ import java.util.List;
 public class AutoFillService extends AccessibilityService {
 
     private long lastRun = 0;
-    private long lastClick = 0;
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -34,28 +33,25 @@ public class AutoFillService extends AccessibilityService {
 
         CharSequence pkg = event.getPackageName();
         if (pkg == null) return;
-        String packageName = pkg.toString().toLowerCase();
-        if (!packageName.contains("com.pk.smartbooking")) return;
+        if (!pkg.toString().toLowerCase().contains("com.pk.smartbooking")) return;
 
-        // 1. Language popup: pehle English par click
-        if (clickLanguageEnglish(root)) {
-            Toast.makeText(this, "English selected", Toast.LENGTH_SHORT).show();
+        // 1. Language popup: "English" text wale node par click
+        if (clickByText(root, "english")) {
+            Toast.makeText(this, "English clicked", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // 2. Hamburger menu (≡) par click - jo teen lines wala icon hai
-        if (clickHamburger(root)) {
-            Toast.makeText(this, "Menu khula", Toast.LENGTH_SHORT).show();
+        // 2. Hamburger menu
+        if (clickByDesc(root, "navigation") || clickByDesc(root, "menu") || clickByDesc(root, "drawer")) {
             return;
         }
 
-        // 3. Menu mein LOGIN / REGISTER par click
-        if (clickLoginRegister(root)) {
-            Toast.makeText(this, "Login/Register clicked", Toast.LENGTH_SHORT).show();
+        // 3. LOGIN / REGISTER
+        if (clickByText(root, "login / register") || clickByText(root, "login/register")) {
             return;
         }
 
-        // 4. Login page ke boxes fill karein
+        // 4. Login boxes fill karein
         SharedPreferences prefs = getSharedPreferences("PKData", Context.MODE_PRIVATE);
         String userId = prefs.getString("userId", "");
         String password = prefs.getString("password", "");
@@ -66,10 +62,10 @@ public class AutoFillService extends AccessibilityService {
         String age1 = prefs.getString("age1", "");
         String gender1 = prefs.getString("gender1", "");
 
-        List<AccessibilityNodeInfo> editBoxes = findAllEditTexts(root);
+        List<AccessibilityNodeInfo> editBoxes = findAllInputs(root);
         if (editBoxes == null || editBoxes.isEmpty()) return;
 
-        StringBuilder dbg = new StringBuilder("Boxes: " + editBoxes.size() + " | ");
+        StringBuilder dbg = new StringBuilder("Inputs: " + editBoxes.size() + " | ");
 
         for (int i = 0; i < editBoxes.size(); i++) {
             AccessibilityNodeInfo box = editBoxes.get(i);
@@ -85,7 +81,7 @@ public class AutoFillService extends AccessibilityService {
                 fillField(box, from);
             } else if (id.contains("destination") || h.contains("to")) {
                 fillField(box, to);
-            } else if (id.contains("user") || h.contains("user") || h.contains("login")) {
+            } else if (id.contains("user") || h.contains("user") || h.contains("username")) {
                 fillField(box, userId);
             } else if (id.contains("pass") || h.contains("password")) {
                 fillField(box, password);
@@ -103,89 +99,77 @@ public class AutoFillService extends AccessibilityService {
         Toast.makeText(this, dbg.toString(), Toast.LENGTH_LONG).show();
     }
 
-    // Pehle "English" button dhoondh kar click karein
-    private boolean clickLanguageEnglish(AccessibilityNodeInfo root) {
-        List<AccessibilityNodeInfo> clickables = findAllClickables(root);
-        for (AccessibilityNodeInfo node : clickables) {
-            CharSequence text = node.getText();
-            CharSequence desc = node.getContentDescription();
-            String t = text != null ? text.toString().toLowerCase() : "";
-            String d = desc != null ? desc.toString().toLowerCase() : "";
+    // Text ke aadhar par node dhoondh kar click karein (chahe clickable ho ya na ho)
+    private boolean clickByText(AccessibilityNodeInfo root, String textToFind) {
+        if (root == null) return false;
+        CharSequence text = root.getText();
+        CharSequence desc = root.getContentDescription();
+        String t = text != null ? text.toString().toLowerCase() : "";
+        String d = desc != null ? desc.toString().toLowerCase() : "";
 
-            if (t.contains("english") || d.contains("english")) {
-                long now = System.currentTimeMillis();
-                if (now - lastClick < 2000) return false;
-                lastClick = now;
-                node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        if (t.contains(textToFind) || d.contains(textToFind)) {
+            // Clickable parent dhoondhein
+            AccessibilityNodeInfo clickable = root;
+            while (clickable != null && !clickable.isClickable()) {
+                clickable = clickable.getParent();
+            }
+            if (clickable != null) {
+                clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                 return true;
             }
+            root.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            return true;
         }
-        return false;
-    }
-
-    // Hamburger menu (≡) par click - aksar contentDescription "Open navigation drawer" hota hai
-    private boolean clickHamburger(AccessibilityNodeInfo root) {
-        List<AccessibilityNodeInfo> clickables = findAllClickables(root);
-        for (AccessibilityNodeInfo node : clickables) {
-            CharSequence desc = node.getContentDescription();
-            String d = desc != null ? desc.toString().toLowerCase() : "";
-            if (d.contains("navigation") || d.contains("menu") || d.contains("drawer")) {
-                long now = System.currentTimeMillis();
-                if (now - lastClick < 2000) return false;
-                lastClick = now;
-                node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // Menu mein "LOGIN / REGISTER" par click
-    private boolean clickLoginRegister(AccessibilityNodeInfo root) {
-        List<AccessibilityNodeInfo> clickables = findAllClickables(root);
-        for (AccessibilityNodeInfo node : clickables) {
-            CharSequence text = node.getText();
-            String t = text != null ? text.toString().toLowerCase() : "";
-            if (t.contains("login / register") || t.contains("login/register")) {
-                long now = System.currentTimeMillis();
-                if (now - lastClick < 2000) return false;
-                lastClick = now;
-                node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private List<AccessibilityNodeInfo> findAllClickables(AccessibilityNodeInfo root) {
-        List<AccessibilityNodeInfo> result = new ArrayList<>();
-        if (root == null) return result;
-        if (root.isClickable()) result.add(root);
 
         int childCount = root.getChildCount();
         for (int i = 0; i < childCount; i++) {
             AccessibilityNodeInfo child = root.getChild(i);
-            if (child != null) result.addAll(findAllClickables(child));
+            if (child != null && clickByText(child, textToFind)) return true;
         }
-        return result;
+        return false;
     }
 
-    private List<AccessibilityNodeInfo> findAllEditTexts(AccessibilityNodeInfo root) {
+    private boolean clickByDesc(AccessibilityNodeInfo root, String descToFind) {
+        if (root == null) return false;
+        CharSequence desc = root.getContentDescription();
+        String d = desc != null ? desc.toString().toLowerCase() : "";
+        if (d.contains(descToFind)) {
+            AccessibilityNodeInfo clickable = root;
+            while (clickable != null && !clickable.isClickable()) {
+                clickable = clickable.getParent();
+            }
+            if (clickable != null) {
+                clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                return true;
+            }
+        }
+        int childCount = root.getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            AccessibilityNodeInfo child = root.getChild(i);
+            if (child != null && clickByDesc(child, descToFind)) return true;
+        }
+        return false;
+    }
+
+    // WebView ke saare inputs dhoondhein (EditText ya editable View)
+    private List<AccessibilityNodeInfo> findAllInputs(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> result = new ArrayList<>();
         if (root == null) return result;
 
         CharSequence className = root.getClassName();
         if (className != null) {
             String cls = className.toString().toLowerCase();
-            if (cls.contains("edittext") || cls.contains("textinput")) {
-                if (root.isEditable()) result.add(root);
+            if (cls.contains("edittext") || cls.contains("textinput") || cls.contains("view")) {
+                if (root.isEditable() || root.isFocusable()) {
+                    result.add(root);
+                }
             }
         }
 
         int childCount = root.getChildCount();
         for (int i = 0; i < childCount; i++) {
             AccessibilityNodeInfo child = root.getChild(i);
-            if (child != null) result.addAll(findAllEditTexts(child));
+            if (child != null) result.addAll(findAllInputs(child));
         }
         return result;
     }
