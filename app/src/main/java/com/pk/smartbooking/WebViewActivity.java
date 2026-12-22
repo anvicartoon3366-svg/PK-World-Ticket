@@ -28,6 +28,10 @@ public class WebViewActivity extends AppCompatActivity {
         quota = prefs.getString("quota", "General");
         trainClass = prefs.getString("class", "SL");
 
+        // Short code nikaalein
+        from = extractCode(from);
+        to = extractCode(to);
+
         webView = findViewById(R.id.webView);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -47,10 +51,18 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillFrom, 27000);
         webView.postDelayed(this::fillTo, 34000);
         webView.postDelayed(this::fillDate, 41000);
-        webView.postDelayed(this::selectQuota, 46000);
-        webView.postDelayed(this::selectClass, 48000);
-        webView.postDelayed(this::clickSearch, 50000);
-        webView.postDelayed(this::clickFirstTrain, 56000);
+        webView.postDelayed(this::selectQuota, 47000);
+        webView.postDelayed(this::selectClass, 49000);
+        webView.postDelayed(this::clickSearch, 52000);
+        webView.postDelayed(this::clickFirstTrain, 58000);
+    }
+
+    private String extractCode(String full) {
+        if (full == null || full.isEmpty()) return "";
+        int s = full.lastIndexOf("(");
+        int e = full.lastIndexOf(")");
+        if (s != -1 && e != -1 && e > s) return full.substring(s + 1, e);
+        return full;
     }
 
     private void clickEnglish() {
@@ -123,13 +135,8 @@ public class WebViewActivity extends AppCompatActivity {
             "function typeChar(){" +
             "  if(i >= val.length){" +
             "    setTimeout(function(){" +
-            "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"]');" +
-            "      for(var j=0; j<items.length; j++){" +
-            "        var txt = (items[j].innerText || '').toLowerCase();" +
-            "        if(txt.indexOf('" + from.toLowerCase() + "') !== -1){" +
-            "          items[j].click(); return;" +
-            "        }" +
-            "      }" +
+            "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "      if(items.length > 0) items[0].click();" +
             "    }, 2000);" +
             "    return;" +
             "  }" +
@@ -154,13 +161,8 @@ public class WebViewActivity extends AppCompatActivity {
             "function typeChar(){" +
             "  if(i >= val.length){" +
             "    setTimeout(function(){" +
-            "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"]');" +
-            "      for(var j=0; j<items.length; j++){" +
-            "        var txt = (items[j].innerText || '').toLowerCase();" +
-            "        if(txt.indexOf('" + to.toLowerCase() + "') !== -1){" +
-            "          items[j].click(); return;" +
-            "        }" +
-            "      }" +
+            "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "      if(items.length > 0) items[0].click();" +
             "    }, 2000);" +
             "    return;" +
             "  }" +
@@ -186,7 +188,7 @@ public class WebViewActivity extends AppCompatActivity {
             "    var el = inputs[i];" +
             "    el.click();" +
             "    setTimeout(function(){" +
-            "      var cells = document.querySelectorAll('td, a, span');" +
+            "      var cells = document.querySelectorAll('td, a, span, button, div');" +
             "      for(var j=0; j<cells.length; j++){" +
             "        var txt = (cells[j].innerText || '').trim();" +
             "        var cls = (cells[j].className || '').toString().toLowerCase();" +
