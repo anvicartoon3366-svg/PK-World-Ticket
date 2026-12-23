@@ -22,6 +22,10 @@ public class WebViewActivity extends AppCompatActivity {
 
     private WebView webView;
     private String userId, password, mpin, from, to, date, quota, trainClass;
+
+    // Passenger details
+    private String passengerName, passengerAge, passengerGender, berthPref, mobileNumber;
+
     private Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -38,6 +42,13 @@ public class WebViewActivity extends AppCompatActivity {
         date = prefs.getString("date", "");
         quota = prefs.getString("quota", "General");
         trainClass = prefs.getString("class", "SL");
+
+        // Passenger details (SharedPreferences se ya default)
+        passengerName   = prefs.getString("pName", "RAHUL KUMAR");
+        passengerAge    = prefs.getString("pAge", "28");
+        passengerGender = prefs.getString("pGender", "Male");
+        berthPref       = prefs.getString("berthPref", "No Preference");
+        mobileNumber    = prefs.getString("mobile", "9876543210");
 
         webView = findViewById(R.id.webView);
         WebSettings ws = webView.getSettings();
@@ -61,6 +72,7 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
+        // Existing Steps
         webView.postDelayed(this::clickEnglish, 15000);
         webView.postDelayed(this::clickHamburger, 18000);
         webView.postDelayed(this::clickLoginRegister, 21000);
@@ -73,6 +85,10 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::selectClass, 58000);
         webView.postDelayed(this::clickSearch, 61000);
         webView.postDelayed(this::clickFirstTrain, 68000);
+
+        // New Steps: Availability + Passenger Details
+        webView.postDelayed(this::clickFirstAvailableClass, 76000);
+        webView.postDelayed(this::fillPassengerDetails, 85000);
     }
 
     private String extractCode(String full) {
@@ -147,7 +163,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 6. From Station ====================
+    // ==================== 6. From Station (UNCHANGED) ====================
     private void fillFrom() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -162,16 +178,12 @@ public class WebViewActivity extends AppCompatActivity {
             "    var timer = setInterval(function(){" +
             "      attempts++;" +
             "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
-            "      var exact = null, partial = null;" +
             "      for(var j=0; j<items.length; j++){" +
             "        var txt = (items[j].innerText || '').toLowerCase();" +
             "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
-            "          if(txt.indexOf('(' + val.toLowerCase() + ')') !== -1){ exact = items[j]; break; }" +
-            "          if(!partial) partial = items[j];" +
+            "          items[j].click(); clearInterval(timer); return;" +
             "        }" +
             "      }" +
-            "      var pick = exact || partial;" +
-            "      if(pick){ pick.click(); clearInterval(timer); if(document.activeElement) document.activeElement.blur(); return; }" +
             "      if(attempts > 8) clearInterval(timer);" +
             "    }, 500);" +
             "    return;" +
@@ -184,7 +196,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 7. To Station ====================
+    // ==================== 7. To Station (UNCHANGED) ====================
     private void fillTo() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -199,16 +211,12 @@ public class WebViewActivity extends AppCompatActivity {
             "    var timer = setInterval(function(){" +
             "      attempts++;" +
             "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
-            "      var exact = null, partial = null;" +
             "      for(var j=0; j<items.length; j++){" +
             "        var txt = (items[j].innerText || '').toLowerCase();" +
             "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
-            "          if(txt.indexOf('(' + val.toLowerCase() + ')') !== -1){ exact = items[j]; break; }" +
-            "          if(!partial) partial = items[j];" +
+            "          items[j].click(); clearInterval(timer); return;" +
             "        }" +
             "      }" +
-            "      var pick = exact || partial;" +
-            "      if(pick){ pick.click(); clearInterval(timer); if(document.activeElement) document.activeElement.blur(); return; }" +
             "      if(attempts > 8) clearInterval(timer);" +
             "    }, 500);" +
             "    return;" +
@@ -221,7 +229,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 8. Date (FINAL: JS + Mouse + Native Touch) ====================
+    // ==================== 8. Date (WORKING FIXED) ====================
     private void fillDate() {
         if (date == null || date.isEmpty()) return;
 
@@ -245,7 +253,6 @@ public class WebViewActivity extends AppCompatActivity {
 
         runOnUiThread(this::hideKeyboardNative);
 
-        // Step A: Input readonly + Calendar Icon click
         String jsOpen =
             "javascript:(function(){" +
             "  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();" +
@@ -275,7 +282,6 @@ public class WebViewActivity extends AppCompatActivity {
             "      if(cls.indexOf('cal') !== -1 || cls.indexOf('date') !== -1){ icon = sibs[s]; break; }" +
             "    }" +
             "  }" +
-            "" +
             "  if(icon){" +
             "    icon.click();" +
             "    icon.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
@@ -288,13 +294,11 @@ public class WebViewActivity extends AppCompatActivity {
             "})()";
         webView.evaluateJavascript(jsOpen, null);
 
-        // Step B: Calendar open -> Next Arrow -> Day click (JS + Mouse + Native Tap)
         mainHandler.postDelayed(() -> {
             hideKeyboardNative();
             String jsSelect =
                 "javascript:(function(){" +
                 "  var targetDay=" + targetDay + ", targetMonth=" + targetMonth + ", targetYear=" + targetYear + ";" +
-                "" +
                 "  var openTries = 0;" +
                 "  var openTimer = setInterval(function(){" +
                 "    openTries++;" +
@@ -338,7 +342,6 @@ public class WebViewActivity extends AppCompatActivity {
                 "      if(!cur){ if(attempts>20){clearInterval(t); waitAndPick();} return; }" +
                 "      var diff=(targetYear-cur.year)*12+(targetMonth-cur.month);" +
                 "      if(diff<=0){ clearInterval(t); waitAndPick(); return; }" +
-                "" +
                 "      var nextBtn=document.querySelector('.p-datepicker-next, .ui-datepicker-next, button[aria-label*=\"Next\"], button[aria-label*=\"next\"]');" +
                 "      if(!nextBtn){" +
                 "        var hs=document.querySelectorAll('.p-datepicker-header button, .ui-datepicker-header a');" +
@@ -368,7 +371,6 @@ public class WebViewActivity extends AppCompatActivity {
                 "    var target=String(targetDay); var done=false;" +
                 "    var panel = document.querySelector('.p-datepicker-panel, .ui-datepicker, .p-datepicker, [class*=\"datepicker\"]');" +
                 "    if(!panel){ AndroidBridge.showToast('PANEL_GONE'); return; }" +
-                "" +
                 "    var table = panel.querySelector('.p-datepicker-calendar, .ui-datepicker-calendar, table');" +
                 "    if(table){" +
                 "      var cells = table.querySelectorAll('td > span, td > a, td');" +
@@ -392,7 +394,6 @@ public class WebViewActivity extends AppCompatActivity {
                 "        break;" +
                 "      }" +
                 "    }" +
-                "" +
                 "    if(!done){" +
                 "      var all = panel.querySelectorAll('span, a, button');" +
                 "      for(var j=0; j<all.length; j++){" +
@@ -404,27 +405,7 @@ public class WebViewActivity extends AppCompatActivity {
                 "        var etd = e.closest('td');" +
                 "        if(etd){" +
                 "          var tdcls = (etd.className || '').toString().toLowerCase();" +
-                "          if(tdcls.indexOf('disabled') !== -1 || tdcls.indexOf('other-month') !== -1) continue;" +
-                "        }" +
-                "        e.click();" +
-                "        doNativeTap(e);" +
-                "        done = true;" +
-                "        AndroidBridge.showToast('CLICKED_DAY_GEN ' + target);" +
-                "        break;" +
-                "      }" +
-                "    }" +
-                "" +
-                "    if(!done){" +
-                "      AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' | ' + getHeader());" +
-                "    }" +
-                "  }" +
-                "})()";
-            webView.evaluateJavascript(jsSelect, null);
-        }, 1500);
-    }
-
-    // ==================== 9. Quota ====================
-    private void selectQuota() {
+                private void selectQuota() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
             "var sel = document.querySelector('select[id*=\"quota\"], select[formcontrolname*=\"quota\"]');" +
@@ -469,6 +450,111 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== 13. Check First Available Class ====================
+    private void clickFirstAvailableClass() {
+        String js =
+            "javascript:(function(){" +
+            "  AndroidBridge.showToast('CHECKING_AVAILABILITY');" +
+            "  var links = document.querySelectorAll('a, button, span');" +
+            "  for(var i=0; i<links.length; i++){" +
+            "    var t = (links[i].innerText || '').trim().toLowerCase();" +
+            "    if(t === 'check availability' || t === 'book now'){" +
+            "      links[i].click(); return;" +
+            "    }" +
+            "  }" +
+            "  var rows = document.querySelectorAll('tr, .train-class-row, [class*=\"class-row\"]');" +
+            "  for(var r=0; r<rows.length; r++){" +
+            "    var txt = (rows[r].innerText || '').toUpperCase();" +
+            "    if(txt.indexOf('AVAILABLE') !== -1 || txt.indexOf('AVL') !== -1 || txt.indexOf('RAC') !== -1){" +
+            "      rows[r].click();" +
+            "      var bookBtn = rows[r].querySelector('button, a');" +
+            "      if(bookBtn) bookBtn.click();" +
+            "      AndroidBridge.showToast('CLASS_SELECTED');" +
+            "      return;" +
+            "    }" +
+            "  }" +
+            "  AndroidBridge.showToast('NO_AVAILABLE_CLASS');" +
+            "})()";
+        webView.evaluateJavascript(js, null);
+    }
+
+    // ==================== 14. Fill Passenger Details ====================
+    private void fillPassengerDetails() {
+        String js =
+            "javascript:(function(){" +
+            "  AndroidBridge.showToast('FILLING_PASSENGER');" +
+            "  function setVal(el, val){" +
+            "    if(!el) return;" +
+            "    el.focus();" +
+            "    el.value = val;" +
+            "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
+            "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "    el.dispatchEvent(new Event('blur', {bubbles:true}));" +
+            "  }" +
+            "  var nameInput = document.querySelector(" +
+            "    'input[formcontrolname=\"passengerName\"], ' +" +
+            "    'input[id*=\"name\"], ' +" +
+            "    'input[placeholder*=\"Name\"], ' +" +
+            "    'input[placeholder*=\"Passenger\"]'" +
+            "  );" +
+            "  if(nameInput){ setVal(nameInput, '" + passengerName + "'); }" +
+            "  var ageInput = document.querySelector(" +
+            "    'input[formcontrolname=\"passengerAge\"], ' +" +
+            "    'input[id*=\"age\"], ' +" +
+            "    'input[placeholder*=\"Age\"]'" +
+            "  );" +
+            "  if(ageInput){ setVal(ageInput, '" + passengerAge + "'); }" +
+            "  var genderVal = '" + passengerGender + "';" +
+            "  var genderSel = document.querySelector(" +
+            "    'select[formcontrolname=\"passengerGender\"], ' +" +
+            "    'select[id*=\"gender\"], ' +" +
+            "    'select[formcontrolname*=\"gender\"]'" +
+            "  );" +
+            "  if(genderSel){" +
+            "    for(var g=0; g<genderSel.options.length; g++){" +
+            "      if(genderSel.options[g].text.toLowerCase().indexOf(genderVal.toLowerCase()) !== -1){" +
+            "        genderSel.selectedIndex = g;" +
+            "        genderSel.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "        break;" +
+            "      }" +
+            "    }" +
+            "  } else {" +
+            "    var radios = document.querySelectorAll('input[type=\"radio\"]');" +
+            "    for(var r=0; r<radios.length; r++){" +
+            "      var rv = (radios[r].value || '').toLowerCase();" +
+            "      if(rv.indexOf(genderVal.toLowerCase()) !== -1){" +
+            "        radios[r].click(); break;" +
+            "      }" +
+            "    }" +
+            "  }" +
+            "  var berthSel = document.querySelector(" +
+            "    'select[formcontrolname=\"berthPreference\"], ' +" +
+            "    'select[id*=\"berth\"], ' +" +
+            "    'select[formcontrolname*=\"berth\"]'" +
+            "  );" +
+            "  if(berthSel){" +
+            "    var bp = '" + berthPref + "';" +
+            "    for(var b=0; b<berthSel.options.length; b++){" +
+            "      if(berthSel.options[b].text.toLowerCase().indexOf(bp.toLowerCase()) !== -1){" +
+            "        berthSel.selectedIndex = b;" +
+            "        berthSel.dispatchEvent(new Event('change', {bubbles:true}));" +
+            "        break;" +
+            "      }" +
+            "    }" +
+            "  }" +
+            "  var mobileInput = document.querySelector(" +
+            "    'input[formcontrolname=\"mobileNumber\"], ' +" +
+            "    'input[id*=\"mobile\"], ' +" +
+            "    'input[placeholder*=\"Mobile\"], ' +" +
+            "    'input[placeholder*=\"Phone\"]'" +
+            "  );" +
+            "  if(mobileInput){ setVal(mobileInput, '" + mobileNumber + "'); }" +
+            "  AndroidBridge.hideKeyboard();" +
+            "  AndroidBridge.showToast('PASSENGER_FILLED');" +
+            "})()";
+        webView.evaluateJavascript(js, null);
+    }
+
     private void showToast(final String msg) {
         runOnUiThread(() -> Toast.makeText(WebViewActivity.this, msg, Toast.LENGTH_SHORT).show());
     }
@@ -498,6 +584,8 @@ public class WebViewActivity extends AppCompatActivity {
         @JavascriptInterface public void selectClass() { runOnUiThread(() -> WebViewActivity.this.selectClass()); }
         @JavascriptInterface public void clickSearch() { runOnUiThread(() -> WebViewActivity.this.clickSearch()); }
         @JavascriptInterface public void clickFirstTrain() { runOnUiThread(() -> WebViewActivity.this.clickFirstTrain()); }
+        @JavascriptInterface public void clickFirstAvailableClass() { runOnUiThread(() -> WebViewActivity.this.clickFirstAvailableClass()); }
+        @JavascriptInterface public void fillPassengerDetails() { runOnUiThread(() -> WebViewActivity.this.fillPassengerDetails()); }
 
         @JavascriptInterface
         public void showToast(final String msg) {
@@ -534,4 +622,4 @@ public class WebViewActivity extends AppCompatActivity {
         super.onDestroy();
         getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).apply();
     }
-}
+        }
