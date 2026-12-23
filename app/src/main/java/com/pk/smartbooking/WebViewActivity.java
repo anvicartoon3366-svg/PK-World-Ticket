@@ -23,7 +23,6 @@ public class WebViewActivity extends AppCompatActivity {
     private WebView webView;
     private String userId, password, mpin, from, to, date, quota, trainClass;
     private String trainNo;
-    private String passengerName, passengerAge, passengerGender, berthPref, mobileNumber;
     private Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -41,12 +40,6 @@ public class WebViewActivity extends AppCompatActivity {
         quota = prefs.getString("quota", "General");
         trainClass = prefs.getString("class", "SL").trim().toUpperCase();
         trainNo = prefs.getString("trainNo", "").trim();
-
-        passengerName   = prefs.getString("pName", "RAHUL KUMAR");
-        passengerAge    = prefs.getString("pAge", "28");
-        passengerGender = prefs.getString("pGender", "Male");
-        berthPref       = prefs.getString("berthPref", "No Preference");
-        mobileNumber    = prefs.getString("mobile", "9876543210");
 
         webView = findViewById(R.id.webView);
         WebSettings ws = webView.getSettings();
@@ -84,17 +77,14 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::clickSearch, 58000);
 
         if (!trainNo.isEmpty()) {
-            // Step 1: Saved Train Card + Saved Class Box click (e.g. AC 3 Tier (3A))
+            // Step 1: Saved Train Card + Saved Class Box click
             webView.postDelayed(this::selectSavedTrainAndClassBox, 62000);
-            // Step 2: Availability load hone ke baad tab click (3A / SL / 2A / 1A) - 1s wait ke baad
+            // Step 2: Availability ke baad Class Tab click (3A / SL / 2A / 1A)
             webView.postDelayed(this::clickSubClassTab, 64000);
-            // Step 3: AVAILABLE-XX seat box click - 1s wait ke baad
+            // Step 3: AVAILABLE-XX seat box click
             webView.postDelayed(this::clickAvailabilitySeat, 66000);
             // Step 4: Book Now click
             webView.postDelayed(this::clickBookNow, 68500);
-            // Step 5: Passenger Details
-            webView.postDelayed(this::fillPassengerDetails, 75000);
-            webView.postDelayed(this::fillPassengerDetails, 80000);
         } else {
             webView.postDelayed(() -> showToast("NO_TRAIN_NUMBER_SAVED"), 62000);
         }
@@ -501,11 +491,6 @@ public class WebViewActivity extends AppCompatActivity {
             "  }" +
             "" +
             "  targetEl.scrollIntoView({block:'center'});" +
-            "  try {" +
-            "    var r = targetEl.getBoundingClientRect();" +
-            "    var dpr = window.devicePixelRatio || 1;" +
-            "    AndroidBridge.nativeTap(Math.round((r.left + r.width/2) * dpr), Math.round((r.top + r.height/2) * dpr));" +
-            "  } catch(e){}" +
             "  targetEl.click();" +
             "  AndroidBridge.showToast('STEP1_CLASS_CLICKED_' + wantedClass);" +
             "})()";
@@ -532,7 +517,6 @@ public class WebViewActivity extends AppCompatActivity {
             "  }" +
             "  if(!trainCard){ AndroidBridge.showToast('STEP2_TRAIN_NOT_FOUND'); return; }" +
             "" +
-            "  // Tab exact match (SL, 3A, 2A, 1A)" +
             "  var tabs = trainCard.querySelectorAll('span, div, button, label, li, a');" +
             "  for(var t=0; t<tabs.length; t++){" +
             "    var val = (tabs[t].innerText || '').trim().toUpperCase();" +
@@ -548,7 +532,7 @@ public class WebViewActivity extends AppCompatActivity {
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== STEP 3: Availability Seat Box ====================
+    // ==================== STEP 3: Availability Seat Box (Strict Innermost) ====================
     private void clickAvailabilitySeat() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
@@ -567,17 +551,24 @@ public class WebViewActivity extends AppCompatActivity {
             "  }" +
             "  if(!trainCard){ AndroidBridge.showToast('STEP3_TRAIN_NOT_FOUND'); return; }" +
             "" +
-            "  var boxes = trainCard.querySelectorAll('div, span, button, label');" +
+            "  var boxes = trainCard.querySelectorAll('div, span, button, label, p');" +
+            "  var target = null; var targetLen = 999999;" +
             "  for(var b=0; b<boxes.length; b++){" +
-            "    var t = (boxes[b].innerText || '').toUpperCase();" +
+            "    var t = (boxes[b].innerText || '').toUpperCase().trim();" +
+            "    if(t.length === 0 || t.length > 60) continue;" +
             "    if(t.indexOf('AVAILABLE') !== -1 || t.indexOf('AVL') !== -1 || t.indexOf('RAC') !== -1){" +
-            "      boxes[b].scrollIntoView({block:'center'});" +
-            "      boxes[b].click();" +
-            "      AndroidBridge.showToast('STEP3_SEAT_CLICKED');" +
-            "      return;" +
+            "      if(t.length < targetLen){ targetLen = t.length; target = boxes[b]; }" +
             "    }" +
             "  }" +
-            "  AndroidBridge.showToast('STEP3_NO_AVAILABILITY');" +
+            "  if(!target){ AndroidBridge.showToast('STEP3_NO_AVAILABILITY'); return; }" +
+            "" +
+            "  target.scrollIntoView({block:'center'});" +
+            "  target.click();" +
+            "  try {" +
+            "    target.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "    target.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "  } catch(e){}" +
+            "  AndroidBridge.showToast('STEP3_SEAT_CLICKED');" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
@@ -616,61 +607,6 @@ public class WebViewActivity extends AppCompatActivity {
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== STEP 5: Fill Passenger Details ====================
-    private void fillPassengerDetails() {
-        String js =
-            "javascript:(function(){" +
-            "  AndroidBridge.showToast('STEP5_FILL_PASSENGER');" +
-            "  function setVal(el, val){" +
-            "    if(!el) return;" +
-            "    el.focus();" +
-            "    el.value = val;" +
-            "    el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
-            "    el.dispatchEvent(new Event('blur', {bubbles:true}));" +
-            "  }" +
-            "  var nameInput = document.querySelector('input[formcontrolname=\"passengerName\"], input[id*=\"name\"], input[placeholder*=\"Name\"], input[placeholder*=\"Passenger\"]');" +
-            "  if(nameInput){ setVal(nameInput, '" + passengerName + "'); }" +
-            "  var ageInput = document.querySelector('input[formcontrolname=\"passengerAge\"], input[id*=\"age\"], input[placeholder*=\"Age\"]');" +
-            "  if(ageInput){ setVal(ageInput, '" + passengerAge + "'); }" +
-            "  var genderVal = '" + passengerGender + "';" +
-            "  var genderSel = document.querySelector('select[formcontrolname=\"passengerGender\"], select[id*=\"gender\"], select[formcontrolname*=\"gender\"]');" +
-            "  if(genderSel){" +
-            "    for(var g=0; g<genderSel.options.length; g++){" +
-            "      if(genderSel.options[g].text.toLowerCase().indexOf(genderVal.toLowerCase()) !== -1){" +
-            "        genderSel.selectedIndex = g;" +
-            "        genderSel.dispatchEvent(new Event('change', {bubbles:true}));" +
-            "        break;" +
-            "      }" +
-            "    }" +
-            "  } else {" +
-            "    var radios = document.querySelectorAll('input[type=\"radio\"]');" +
-            "    for(var r=0; r<radios.length; r++){" +
-            "      var rv = (radios[r].value || '').toLowerCase();" +
-            "      if(rv.indexOf(genderVal.toLowerCase()) !== -1){" +
-            "        radios[r].click(); break;" +
-            "      }" +
-            "    }" +
-            "  }" +
-            "  var berthSel = document.querySelector('select[formcontrolname=\"berthPreference\"], select[id*=\"berth\"], select[formcontrolname*=\"berth\"]');" +
-            "  if(berthSel){" +
-            "    var bp = '" + berthPref + "';" +
-            "    for(var b=0; b<berthSel.options.length; b++){" +
-            "      if(berthSel.options[b].text.toLowerCase().indexOf(bp.toLowerCase()) !== -1){" +
-            "        berthSel.selectedIndex = b;" +
-            "        berthSel.dispatchEvent(new Event('change', {bubbles:true}));" +
-            "        break;" +
-            "      }" +
-            "    }" +
-            "  }" +
-            "  var mobileInput = document.querySelector('input[formcontrolname=\"mobileNumber\"], input[id*=\"mobile\"], input[placeholder*=\"Mobile\"], input[placeholder*=\"Phone\"]');" +
-            "  if(mobileInput){ setVal(mobileInput, '" + mobileNumber + "'); }" +
-            "  AndroidBridge.hideKeyboard();" +
-            "  AndroidBridge.showToast('STEP5_PASSENGER_FILLED');" +
-            "})()";
-        webView.evaluateJavascript(js, null);
-    }
-
     private void showToast(final String msg) {
         runOnUiThread(() -> Toast.makeText(WebViewActivity.this, msg, Toast.LENGTH_SHORT).show());
     }
@@ -703,7 +639,6 @@ public class WebViewActivity extends AppCompatActivity {
         @JavascriptInterface public void clickSubClassTab() { runOnUiThread(() -> WebViewActivity.this.clickSubClassTab()); }
         @JavascriptInterface public void clickAvailabilitySeat() { runOnUiThread(() -> WebViewActivity.this.clickAvailabilitySeat()); }
         @JavascriptInterface public void clickBookNow() { runOnUiThread(() -> WebViewActivity.this.clickBookNow()); }
-        @JavascriptInterface public void fillPassengerDetails() { runOnUiThread(() -> WebViewActivity.this.fillPassengerDetails()); }
 
         @JavascriptInterface
         public void showToast(final String msg) {
