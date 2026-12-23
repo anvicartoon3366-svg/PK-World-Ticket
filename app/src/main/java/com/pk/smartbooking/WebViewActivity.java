@@ -47,7 +47,6 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.setWebViewClient(new WebViewClient());
 
-        // Debugging ke liye console logs capture karein
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage cm) {
@@ -60,7 +59,6 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
-        // Timing sequence
         webView.postDelayed(this::clickEnglish, 15000);
         webView.postDelayed(this::clickHamburger, 18000);
         webView.postDelayed(this::clickLoginRegister, 21000);
@@ -208,7 +206,7 @@ public class WebViewActivity extends AppCompatActivity {
             "        }" +
             "      }" +
             "      var pick = exact || partial;" +
-            "      if(pick){ pick.click(); clearInterval(timer); return; }" +
+            "      if(pick){ pick.click(); clearInterval(timer); if(document.activeElement) document.activeElement.blur(); return; }" +
             "      if(attempts > 8) clearInterval(timer);" +
             "    }, 500);" +
             "    return;" +
@@ -221,7 +219,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 8. Date (FIXED WITH NATIVE TAP) ====================
+    // ==================== 8. Date (2-Month Limit + Icon Tap + Next Arrow Only) ====================
     private void fillDate() {
         if (date == null || date.isEmpty()) return;
 
@@ -243,9 +241,10 @@ public class WebViewActivity extends AppCompatActivity {
             return;
         }
 
-        // Step A: Find input and call nativeTap using coordinates
+        // Step A: Blur + Date Icon Tap
         String jsOpen =
             "javascript:(function(){" +
+            "  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();" +
             "  var input = null;" +
             "  var inputs = document.querySelectorAll('input');" +
             "  for(var i=0; i<inputs.length; i++){" +
@@ -258,85 +257,132 @@ public class WebViewActivity extends AppCompatActivity {
             "  }" +
             "  if(!input){ AndroidBridge.showToast('DATE_INPUT_NOT_FOUND'); return; }" +
             "  input.scrollIntoView({block:'center'});" +
-            "  input.removeAttribute('readonly');" +
-            "  input.focus();" +
-            "  input.click();" +
-            "  var r = input.getBoundingClientRect();" +
+            "  var wrapper = input.closest('.p-calendar, .ui-calendar, .form-group, .p-inputgroup, [class*=\"date\"]') || input.parentElement;" +
+            "  var icon = null;" +
+            "  if(wrapper){" +
+            "    icon = wrapper.querySelector('.p-datepicker-trigger, .ui-datepicker-trigger, span[class*=\"calendar\"], i[class*=\"calendar\"], img[class*=\"calendar\"], svg, button');" +
+            "  }" +
+            "  if(!icon && input.parentElement){" +
+            "    var sibs = input.parentElement.querySelectorAll('span, i, button, div');" +
+            "    for(var s=0; s<sibs.length; s++){" +
+            "      var cls = (sibs[s].className || '').toString().toLowerCase();" +
+            "      if(cls.indexOf('cal') !== -1 || cls.indexOf('date') !== -1){ icon = sibs[s]; break; }" +
+            "    }" +
+            "  }" +
+            "  var targetEl = icon || input;" +
+            "  var r = targetEl.getBoundingClientRect();" +
             "  var dpr = window.devicePixelRatio || 1;" +
             "  var x = Math.round((r.left + r.width/2) * dpr);" +
             "  var y = Math.round((r.top + r.height/2) * dpr);" +
-            "  AndroidBridge.showToast('TAPPING_DATE');" +
+            "  AndroidBridge.showToast('TAPPING_DATE_ICON');" +
             "  AndroidBridge.nativeTap(x, y);" +
             "})()";
         webView.evaluateJavascript(jsOpen, null);
 
-        // Step B: 1.5 sec baad calendar check karo, navigate karo aur date select karo
+        // Step B: Wait -> Next arrow (max 2 months) -> Pick Day
         mainHandler.postDelayed(() -> {
             String jsSelect =
                 "javascript:(function(){" +
                 "  var targetDay=" + targetDay + ", targetMonth=" + targetMonth + ", targetYear=" + targetYear + ";" +
-                "  var cal=document.querySelector('.p-datepicker,.ui-datepicker,.p-datepicker-panel,.mat-calendar,[class*=\"datepicker\"],[class*=\"calendar-panel\"]');" +
-                "  if(!cal){ AndroidBridge.showToast('CALENDAR_NOT_OPEN'); return; }" +
-                "  AndroidBridge.showToast('CALENDAR_OPENED');" +
-                "  function getHeader(){" +
-                "    var sels=['.p-datepicker-title','.ui-datepicker-title','.p-datepicker-header','.mat-calendar-period-button','.ui-datepicker-header'];" +
-                "    for(var i=0;i<sels.length;i++){var el=document.querySelector(sels[i]); if(el&&el.innerText)return el.innerText.trim();}" +
-                "    return '';" +
+                "" +
+                "  // Check if date is beyond 2-month IRCTC limit" +
+                "  var today=new Date();" +
+                "  var maxDate=new Date(today.getFullYear(), today.getMonth()+2, today.getDate());" +
+                "  var reqDate=new Date(targetYear, targetMonth-1, targetDay);" +
+                "  if(reqDate > maxDate){" +
+                "    AndroidBridge.showToast('DATE_BEYOND_2_MONTH_LIMIT');" +
+                "    return;" +
                 "  }" +
+                "" +
+                "  var openTries = 0;" +
+                "  var openTimer = setInterval(function(){" +
+                "    openTries++;" +
+                "    var cal=document.querySelector('.p-datepicker,.ui-datepicker,.p-datepicker-panel,.mat-calendar,[class*=\"datepicker\"],[class*=\"calendar-panel\"]');" +
+                "    if(!cal){" +
+                "      if(openTries >= 10){ clearInterval(openTimer); AndroidBridge.showToast('CALENDAR_NOT_OPEN'); }" +
+                "      return;" +
+                "    }" +
+                "    clearInterval(openTimer);" +
+                "    AndroidBridge.showToast('CALENDAR_OPENED');" +
+                "    navigate();" +
+                "  }, 200);" +
+                "" +
+                "  function getHeader(){" +
+                "    var sels=['.p-datepicker-title','.ui-datepicker-title','.p-datepicker-header','.p-datepicker-month','.p-datepicker-year','.ui-datepicker-header'];" +
+                "    var txt='';" +
+                "    for(var i=0;i<sels.length;i++){" +
+                "      var els=document.querySelectorAll(sels[i]);" +
+                "      for(var k=0;k<els.length;k++){" +
+                "        if(els[k] && els[k].innerText) txt += ' ' + els[k].innerText.trim();" +
+                "      }" +
+                "    }" +
+                "    return txt.trim();" +
+                "  }" +
+                "" +
                 "  function curMY(){" +
                 "    var txt=getHeader(); if(!txt)return null;" +
                 "    var months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};" +
-                "    var m=txt.match(/([A-Za-z]+)\\s+(\\d{4})/);" +
+                "    var m=txt.match(/([A-Za-z]+)\\s*(\\d{4})/);" +
                 "    if(!m)return null;" +
                 "    var mk=m[1].substring(0,3).toLowerCase();" +
                 "    if(!months[mk])return null;" +
                 "    return {month:months[mk],year:parseInt(m[2],10)};" +
                 "  }" +
+                "" +
                 "  function navigate(){" +
                 "    var attempts=0;" +
                 "    var t=setInterval(function(){" +
                 "      attempts++;" +
                 "      var cur=curMY();" +
-                "      if(!cur){ if(attempts>20){clearInterval(t); pick();} return; }" +
+                "      if(!cur){ if(attempts>20){clearInterval(t); waitAndPick();} return; }" +
                 "      var diff=(targetYear-cur.year)*12+(targetMonth-cur.month);" +
-                "      if(diff===0){ clearInterval(t); pick(); return; }" +
-                "      var btn=document.querySelector(diff>0" +
-                "        ?'.ui-datepicker-next,.p-datepicker-next,.mat-calendar-next-button,button[aria-label*=\"Next\"]'" +
-                "        :'.ui-datepicker-prev,.p-datepicker-prev,.mat-calendar-previous-button,button[aria-label*=\"Previous\"]');" +
-                "      if(!btn||btn.disabled){ clearInterval(t); pick(); return; }" +
-                "      btn.click();" +
-                "      if(attempts>30) clearInterval(t);" +
-                "    }, 600);" +
+                "      if(diff<=0){ clearInterval(t); waitAndPick(); return; }" +
+                "" +
+                "      // Only Next Arrow (max 2-3 clicks to stay within IRCTC limit)" +
+                "      var nextBtn=document.querySelector('.p-datepicker-next, .ui-datepicker-next, button[aria-label*=\"Next\"], button[aria-label*=\"next\"]');" +
+                "      if(!nextBtn){" +
+                "        var hs=document.querySelectorAll('.p-datepicker-header button, .ui-datepicker-header a');" +
+                "        for(var h=0;h<hs.length;h++){ if((hs[h].className||'').indexOf('next')!==-1){ nextBtn=hs[h]; break; } }" +
+                "      }" +
+                "      if(!nextBtn || nextBtn.disabled){ clearInterval(t); waitAndPick(); return; }" +
+                "      nextBtn.click();" +
+                "      if(attempts>3) clearInterval(t);" +
+                "    }, 500);" +
                 "  }" +
+                "" +
+                "  function waitAndPick(){" +
+                "    setTimeout(function(){ pick(); }, 600);" +
+                "  }" +
+                "" +
                 "  function pick(){" +
-                "    setTimeout(function(){" +
-                "      var target=String(targetDay); var done=false;" +
-                "      var cells=document.querySelectorAll(" +
-                "        '.ui-datepicker-calendar td:not(.ui-datepicker-other-month)>a,'+" +
-                "        '.ui-datepicker-calendar td:not(.ui-datepicker-other-month)>span,'+" +
-                "        '.p-datepicker-calendar td:not(.p-datepicker-other-month)>span,'+" +
-                "        '.p-datepicker-calendar td:not(.p-datepicker-other-month)>a');" +
-                "      for(var i=0;i<cells.length;i++){" +
-                "        var c=cells[i]; var txt=(c.innerText||c.textContent||'').trim();" +
-                "        if(txt===target){" +
-                "          if(c.classList.contains('ui-state-disabled')||c.classList.contains('p-disabled'))continue;" +
-                "          c.click(); done=true; AndroidBridge.showToast('CLICKED_DAY '+target); break;" +
-                "        }" +
+                "    var target=String(targetDay); var done=false;" +
+                "    var panel = document.querySelector('.p-datepicker-panel, .ui-datepicker, .p-datepicker, [class*=\"datepicker\"]');" +
+                "    if(!panel){ AndroidBridge.showToast('PANEL_GONE'); return; }" +
+                "    var cells = panel.querySelectorAll('td > span, td > a, td');" +
+                "    for(var i=0; i<cells.length; i++){" +
+                "      var c = cells[i];" +
+                "      var txt = (c.innerText || c.textContent || '').trim();" +
+                "      if(txt !== target) continue;" +
+                "      var cls = (c.className || '').toString().toLowerCase();" +
+                "      if(cls.indexOf('disabled') !== -1) continue;" +
+                "      var td = c.closest('td');" +
+                "      if(td){" +
+                "        var tdCls = (td.className || '').toString().toLowerCase();" +
+                "        if(tdCls.indexOf('disabled') !== -1 || tdCls.indexOf('other-month') !== -1) continue;" +
                 "      }" +
-                "      if(!done){" +
-                "        var mCells=document.querySelectorAll('.mat-calendar-body-cell:not(.mat-calendar-body-disabled)');" +
-                "        for(var j=0;j<mCells.length;j++){" +
-                "          var t2=(mCells[j].innerText||'').trim();" +
-                "          if(t2===target){mCells[j].click();done=true;AndroidBridge.showToast('CLICKED_DAY_MAT '+target);break;}" +
-                "        }" +
-                "      }" +
-                "      if(!done) AndroidBridge.showToast('DAY_NOT_FOUND '+target+' header='+getHeader());" +
-                "    }, 1000);" +
+                "      var clickTarget = (c.tagName==='SPAN'||c.tagName==='A') ? c : (td ? td : c);" +
+                "      clickTarget.click();" +
+                "      done = true;" +
+                "      AndroidBridge.showToast('CLICKED_DAY ' + target);" +
+                "      break;" +
+                "    }" +
+                "    if(!done){" +
+                "      AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' header=' + getHeader());" +
+                "    }" +
                 "  }" +
-                "  navigate();" +
                 "})()";
             webView.evaluateJavascript(jsSelect, null);
-        }, 1500);
+        }, 1800);
     }
 
     // ==================== 9. Quota ====================
@@ -413,21 +459,15 @@ public class WebViewActivity extends AppCompatActivity {
         public void nativeTap(final int x, final int y) {
             runOnUiThread(() -> {
                 try {
-                    // WebView ke screen coordinates ke hisaab se adjust karein
-                    int[] loc = new int[2];
-                    webView.getLocationOnScreen(loc);
-                    final float fx = x - loc[0];
-                    final float fy = y - loc[1];
-
                     long downTime = SystemClock.uptimeMillis();
-                    MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, fx, fy, 0);
-                    MotionEvent up   = MotionEvent.obtain(downTime, downTime + 60, MotionEvent.ACTION_UP, fx, fy, 0);
-
+                    MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0);
+                    MotionEvent up   = MotionEvent.obtain(downTime, downTime + 60, MotionEvent.ACTION_UP, x, y, 0);
                     webView.dispatchTouchEvent(down);
-                    webView.postDelayed(() -> webView.dispatchTouchEvent(up), 60);
-
+                    webView.postDelayed(() -> {
+                        webView.dispatchTouchEvent(up);
+                        up.recycle();
+                    }, 60);
                     down.recycle();
-                    up.recycle();
                 } catch (Exception e) {
                     Log.e("IRCTC_JS", "nativeTap error", e);
                 }
@@ -441,3 +481,4 @@ public class WebViewActivity extends AppCompatActivity {
         getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).apply();
     }
 }
+  
