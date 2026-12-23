@@ -405,7 +405,26 @@ public class WebViewActivity extends AppCompatActivity {
                 "        var etd = e.closest('td');" +
                 "        if(etd){" +
                 "          var tdcls = (etd.className || '').toString().toLowerCase();" +
-                private void selectQuota() {
+                "          if(tdcls.indexOf('disabled') !== -1 || tdcls.indexOf('other-month') !== -1) continue;" +
+                "        }" +
+                "        e.click();" +
+                "        doNativeTap(e);" +
+                "        done = true;" +
+                "        AndroidBridge.showToast('CLICKED_DAY_GEN ' + target);" +
+                "        break;" +
+                "      }" +
+                "    }" +
+                "    if(!done){" +
+                "      AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' | ' + getHeader());" +
+                "    }" +
+                "  }" +
+                "})()";
+            webView.evaluateJavascript(jsSelect, null);
+        }, 1500);
+    }
+
+    // ==================== 9. Quota ====================
+    private void selectQuota() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
             "var sel = document.querySelector('select[id*=\"quota\"], select[formcontrolname*=\"quota\"]');" +
@@ -491,25 +510,12 @@ public class WebViewActivity extends AppCompatActivity {
             "    el.dispatchEvent(new Event('change', {bubbles:true}));" +
             "    el.dispatchEvent(new Event('blur', {bubbles:true}));" +
             "  }" +
-            "  var nameInput = document.querySelector(" +
-            "    'input[formcontrolname=\"passengerName\"], ' +" +
-            "    'input[id*=\"name\"], ' +" +
-            "    'input[placeholder*=\"Name\"], ' +" +
-            "    'input[placeholder*=\"Passenger\"]'" +
-            "  );" +
+            "  var nameInput = document.querySelector('input[formcontrolname=\"passengerName\"], input[id*=\"name\"], input[placeholder*=\"Name\"], input[placeholder*=\"Passenger\"]');" +
             "  if(nameInput){ setVal(nameInput, '" + passengerName + "'); }" +
-            "  var ageInput = document.querySelector(" +
-            "    'input[formcontrolname=\"passengerAge\"], ' +" +
-            "    'input[id*=\"age\"], ' +" +
-            "    'input[placeholder*=\"Age\"]'" +
-            "  );" +
+            "  var ageInput = document.querySelector('input[formcontrolname=\"passengerAge\"], input[id*=\"age\"], input[placeholder*=\"Age\"]');" +
             "  if(ageInput){ setVal(ageInput, '" + passengerAge + "'); }" +
             "  var genderVal = '" + passengerGender + "';" +
-            "  var genderSel = document.querySelector(" +
-            "    'select[formcontrolname=\"passengerGender\"], ' +" +
-            "    'select[id*=\"gender\"], ' +" +
-            "    'select[formcontrolname*=\"gender\"]'" +
-            "  );" +
+            "  var genderSel = document.querySelector('select[formcontrolname=\"passengerGender\"], select[id*=\"gender\"], select[formcontrolname*=\"gender\"]');" +
             "  if(genderSel){" +
             "    for(var g=0; g<genderSel.options.length; g++){" +
             "      if(genderSel.options[g].text.toLowerCase().indexOf(genderVal.toLowerCase()) !== -1){" +
@@ -527,11 +533,7 @@ public class WebViewActivity extends AppCompatActivity {
             "      }" +
             "    }" +
             "  }" +
-            "  var berthSel = document.querySelector(" +
-            "    'select[formcontrolname=\"berthPreference\"], ' +" +
-            "    'select[id*=\"berth\"], ' +" +
-            "    'select[formcontrolname*=\"berth\"]'" +
-            "  );" +
+            "  var berthSel = document.querySelector('select[formcontrolname=\"berthPreference\"], select[id*=\"berth\"], select[formcontrolname*=\"berth\"]');" +
             "  if(berthSel){" +
             "    var bp = '" + berthPref + "';" +
             "    for(var b=0; b<berthSel.options.length; b++){" +
@@ -542,12 +544,7 @@ public class WebViewActivity extends AppCompatActivity {
             "      }" +
             "    }" +
             "  }" +
-            "  var mobileInput = document.querySelector(" +
-            "    'input[formcontrolname=\"mobileNumber\"], ' +" +
-            "    'input[id*=\"mobile\"], ' +" +
-            "    'input[placeholder*=\"Mobile\"], ' +" +
-            "    'input[placeholder*=\"Phone\"]'" +
-            "  );" +
+            "  var mobileInput = document.querySelector('input[formcontrolname=\"mobileNumber\"], input[id*=\"mobile\"], input[placeholder*=\"Mobile\"], input[placeholder*=\"Phone\"]');" +
             "  if(mobileInput){ setVal(mobileInput, '" + mobileNumber + "'); }" +
             "  AndroidBridge.hideKeyboard();" +
             "  AndroidBridge.showToast('PASSENGER_FILLED');" +
@@ -622,4 +619,4 @@ public class WebViewActivity extends AppCompatActivity {
         super.onDestroy();
         getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).apply();
     }
-        }
+}
