@@ -83,12 +83,13 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::selectClass, 55000);
         webView.postDelayed(this::clickSearch, 58000);
 
-        // Search ke baad FAST train select + Book Now + Passenger fill
+        // Search ke baad FAST flow
         if (!trainNo.isEmpty()) {
-            webView.postDelayed(this::clickFirstTrain, 62000);           // 4s baad saved train + class + Book Now
-            webView.postDelayed(this::clickFirstAvailableClass, 67000);  // Fallback (agar pehla miss ho)
-            webView.postDelayed(this::fillPassengerDetails, 72000);      // 5s baad Passenger fill
-            webView.postDelayed(this::fillPassengerDetails, 76000);      // Retry
+            webView.postDelayed(this::clickFirstTrain, 62000);
+            webView.postDelayed(this::clickFirstAvailableClass, 67000);
+            webView.postDelayed(this::clickAvailabilityThenBook, 72000);
+            webView.postDelayed(this::fillPassengerDetails, 78000);
+            webView.postDelayed(this::fillPassengerDetails, 82000);
         } else {
             webView.postDelayed(() -> showToast("NO_TRAIN_NUMBER_SAVED"), 62000);
         }
@@ -447,7 +448,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 12. FAST: Saved Train + Class + Book Now ====================
+    // ==================== 12. FAST: Saved Train + Class + Availability Click ====================
     private void clickFirstTrain() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
@@ -492,32 +493,18 @@ public class WebViewActivity extends AppCompatActivity {
             "      break;" +
             "    }" +
             "  }" +
-            "" +
-            "  // FAST: 500ms me Book Now click" +
-            "  setTimeout(function(){" +
-            "    var btns = trainCard.querySelectorAll('button, a');" +
-            "    for(var b=0; b<btns.length; b++){" +
-            "      var bt = (btns[b].innerText || '').trim().toLowerCase();" +
-            "      if(bt === 'book now' || bt === 'check availability'){" +
-            "        btns[b].click();" +
-            "        AndroidBridge.showToast('BOOK_NOW_CLICKED');" +
-            "        return;" +
-            "      }" +
-            "    }" +
-            "    AndroidBridge.showToast('BOOK_NOW_NOT_FOUND');" +
-            "  }, 500);" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== 13. FAST Fallback Availability ====================
+    // ==================== 13. FAST: Availability Date Select ====================
     private void clickFirstAvailableClass() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
         String js =
             "javascript:(function(){" +
             "  var wantedTrain = '" + trainNo + "'.trim();" +
-            "  AndroidBridge.showToast('CHECK_AVAILABILITY ' + wantedTrain);" +
+            "  AndroidBridge.showToast('SELECT_AVAILABILITY_DATE');" +
             "  var cards = document.querySelectorAll('div, li, section, article');" +
             "  var targetCard = null;" +
             "  for(var i=0; i<cards.length; i++){" +
@@ -527,31 +514,59 @@ public class WebViewActivity extends AppCompatActivity {
             "    }" +
             "  }" +
             "  if(!targetCard){ AndroidBridge.showToast('TRAIN_CARD_NOT_FOUND'); return; }" +
-            "  var classes = targetCard.querySelectorAll('div, button, span');" +
-            "  for(var c=0; c<classes.length; c++){" +
-            "    var ct = (classes[c].innerText || '').toUpperCase();" +
-            "    if(ct.length < 100 && (ct.indexOf('SLEEPER') !== -1 || ct.indexOf('AC 3') !== -1 || ct.indexOf('CHAIR') !== -1 || ct.indexOf('3E') !== -1)){" +
-            "      classes[c].click();" +
-            "      AndroidBridge.showToast('AVAILABLE_CLASS_CLICKED');" +
+            "" +
+            "  // Availability box (AVAILABLE-5 / AVAILABLE-69) par click karo" +
+            "  var elems = targetCard.querySelectorAll('div, span, button');" +
+            "  for(var e=0; e<elems.length; e++){" +
+            "    var et = (elems[e].innerText || '').toUpperCase();" +
+            "    if(et.indexOf('AVAILABLE') !== -1 || et.indexOf('AVL') !== -1 || et.indexOf('RAC') !== -1){" +
+            "      elems[e].click();" +
+            "      elems[e].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "      elems[e].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "      AndroidBridge.showToast('AVAILABILITY_SELECTED');" +
             "      break;" +
             "    }" +
             "  }" +
-            "  setTimeout(function(){" +
-            "    var btns = targetCard.querySelectorAll('button, a');" +
-            "    for(var b=0; b<btns.length; b++){" +
-            "      var bt = (btns[b].innerText || '').trim().toLowerCase();" +
-            "      if(bt === 'book now' || bt === 'check availability'){" +
-            "        btns[b].click();" +
-            "        AndroidBridge.showToast('BOOK_NOW_CLICKED');" +
-            "        return;" +
-            "      }" +
-            "    }" +
-            "  }, 500);" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== 14. Fill Passenger Details (COMPLETE) ====================
+    // ==================== 14. NEW: Availability Click ke baad Book Now ====================
+    private void clickAvailabilityThenBook() {
+        if (trainNo == null || trainNo.isEmpty()) return;
+
+        String js =
+            "javascript:(function(){" +
+            "  var wantedTrain = '" + trainNo + "'.trim();" +
+            "  AndroidBridge.showToast('CLICKING_BOOK_NOW');" +
+            "  var cards = document.querySelectorAll('div, li, section, article');" +
+            "  var targetCard = null;" +
+            "  for(var i=0; i<cards.length; i++){" +
+            "    var t = (cards[i].innerText || '').toUpperCase();" +
+            "    if(t.indexOf(wantedTrain) !== -1 && t.length < 2000){" +
+            "      targetCard = cards[i]; break;" +
+            "    }" +
+            "  }" +
+            "  if(!targetCard){ AndroidBridge.showToast('TRAIN_CARD_NOT_FOUND_2'); return; }" +
+            "" +
+            "  var btns = targetCard.querySelectorAll('button, a');" +
+            "  for(var b=0; b<btns.length; b++){" +
+            "    var bt = (btns[b].innerText || '').trim().toLowerCase();" +
+            "    if(bt.indexOf('book now') !== -1 || bt.indexOf('check availability') !== -1){" +
+            "      btns[b].scrollIntoView({block:'center'});" +
+            "      btns[b].click();" +
+            "      btns[b].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "      btns[b].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "      AndroidBridge.showToast('BOOK_NOW_CLICKED');" +
+            "      return;" +
+            "    }" +
+            "  }" +
+            "  AndroidBridge.showToast('BOOK_NOW_NOT_FOUND');" +
+            "})()";
+        webView.evaluateJavascript(js, null);
+    }
+
+    // ==================== 15. Fill Passenger Details ====================
     private void fillPassengerDetails() {
         String js =
             "javascript:(function(){" +
@@ -636,6 +651,7 @@ public class WebViewActivity extends AppCompatActivity {
         @JavascriptInterface public void clickSearch() { runOnUiThread(() -> WebViewActivity.this.clickSearch()); }
         @JavascriptInterface public void clickFirstTrain() { runOnUiThread(() -> WebViewActivity.this.clickFirstTrain()); }
         @JavascriptInterface public void clickFirstAvailableClass() { runOnUiThread(() -> WebViewActivity.this.clickFirstAvailableClass()); }
+        @JavascriptInterface public void clickAvailabilityThenBook() { runOnUiThread(() -> WebViewActivity.this.clickAvailabilityThenBook()); }
         @JavascriptInterface public void fillPassengerDetails() { runOnUiThread(() -> WebViewActivity.this.fillPassengerDetails()); }
 
         @JavascriptInterface
