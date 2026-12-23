@@ -413,4 +413,19 @@ public class WebViewActivity extends AppCompatActivity {
         @JavascriptInterface public void clickHamburger() { runOnUiThread(() -> WebViewActivity.this.clickHamburger()); }
         @JavascriptInterface public void clickLoginRegister() { runOnUiThread(() -> WebViewActivity.this.clickLoginRegister()); }
         @JavascriptInterface public void fillLogin() { runOnUiThread(() -> WebViewActivity.this.fillLogin()); }
-        @JavascriptInterface public void clickSignIn(
+        @JavascriptInterface public void clickSignIn() { runOnUiThread(() -> WebViewActivity.this.clickSignIn()); }
+        @JavascriptInterface public void fillFrom() { runOnUiThread(() -> WebViewActivity.this.fillFrom()); }
+        @JavascriptInterface public void fillTo() { runOnUiThread(() -> WebViewActivity.this.fillTo()); }
+        @JavascriptInterface public void fillDate() { runOnUiThread(() -> WebViewActivity.this.fillDate()); }
+        @JavascriptInterface public void selectQuota() { runOnUiThread(() -> WebViewActivity.this.selectQuota()); }
+        @JavascriptInterface public void selectClass() { runOnUiThread(() -> WebViewActivity.this.selectClass()); }
+        @JavascriptInterface public void clickSearch() { runOnUiThread(() -> WebViewActivity.this.clickSearch()); }
+        @JavascriptInterface public void clickFirstTrain() { runOnUiThread(() -> WebViewActivity.this.clickFirstTrain()); }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).apply();
+    }
+}
