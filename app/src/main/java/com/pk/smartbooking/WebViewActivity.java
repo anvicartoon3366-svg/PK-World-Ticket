@@ -185,48 +185,57 @@ public class WebViewActivity extends AppCompatActivity {
     }
 
     private void fillDate() {
-        webView.evaluateJavascript(
-            "javascript:(function(){" +
-            "var day = '" + date.split("/")[0] + "';" +
-            "var month = parseInt('" + date.split("/")[1] + "');" +
-            "var year = parseInt('" + date.split("/")[2] + "');" +
-            "var today = new Date();" +
-            "var todayMonth = today.getMonth() + 1;" +
-            "var todayYear = today.getFullYear();" +
-            "var diff = (year - todayYear) * 12 + (month - todayMonth);" +
-            "var inputs = document.querySelectorAll('input');" +
-            "for(var i=0; i<inputs.length; i++){" +
-            "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
-            "  var id = (inputs[i].id || '').toLowerCase();" +
-            "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
-            "    var el = inputs[i];" +
-            "    el.focus();" +
-            "    el.click();" +
-            "    var clicked = 0;" +
-            "    var timer = setInterval(function(){" +
-            "      if(clicked >= diff){" +
-            "        clearInterval(timer);" +
-            "        setTimeout(function(){" +
-            "          var cells = document.querySelectorAll('td, a, span, button');" +
-            "          for(var j=0; j<cells.length; j++){" +
-            "            var txt = (cells[j].innerText || '').trim();" +
-            "            var cls = (cells[j].className || '').toString().toLowerCase();" +
-            "            var parentCls = (cells[j].parentElement ? cells[j].parentElement.className : '').toString().toLowerCase();" +
-            "            if(txt === day && cls.indexOf('disabled') === -1 && parentCls.indexOf('disabled') === -1){" +
-            "              cells[j].click(); return;" +
-            "            }" +
-            "          }" +
-            "        }, 1000);" +
-            "        return;" +
-            "      }" +
-            "      var nextBtn = document.querySelector('.ui-datepicker-next, .p-datepicker-next, .mat-calendar-next-button');" +
-            "      if(nextBtn){ nextBtn.click(); }" +
-            "      clicked++;" +
-            "      if(clicked > 30) clearInterval(timer);" +
-            "    }, 800);" +
-            "  }" +
-            "}" +
-            "})()", null);
+    webView.evaluateJavascript(
+        "javascript:(function(){" +
+        "var day = '" + date.split("/")[0] + "';" +
+        "var month = parseInt('" + date.split("/")[1] + "');" +
+        "var year = parseInt('" + date.split("/")[2] + "');" +
+        "var today = new Date();" +
+        "var todayMonth = today.getMonth() + 1;" +
+        "var todayYear = today.getFullYear();" +
+        "var diff = (year - todayYear) * 12 + (month - todayMonth);" +
+        "var inputs = document.querySelectorAll('input');" +
+        "for(var i=0; i<inputs.length; i++){" +
+        "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
+        "  var id = (inputs[i].id || '').toLowerCase();" +
+        "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
+        "    var el = inputs[i];" +
+        "    el.focus();" +
+        "    el.click();" +
+        "    var clicked = 0;" +
+        "    var timer = setInterval(function(){" +
+        "      if(clicked >= diff){" +
+        "        clearInterval(timer);" +
+        "        setTimeout(function(){" +
+        "          var cells = document.querySelectorAll('td, a, span, button');" +
+        "          var found = false;" +
+        "          for(var j=0; j<cells.length; j++){" +
+        "            var txt = (cells[j].innerText || '').trim();" +
+        "            if(txt === day){" +
+        "              cells[j].click();" +
+        "              if(cells[j].parentElement){ cells[j].parentElement.click(); }" +
+        "              found = true; break;" +
+        "            }" +
+        "          }" +
+        "          if(!found){" +
+        "            for(var k=0; k<cells.length; k++){" +
+        "              var t2 = (cells[k].innerText || '').trim();" +
+        "              if(t2.length > 0 && t2.length <= 2 && !isNaN(t2)){" +
+        "                cells[k].click(); break;" +
+        "              }" +
+        "            }" +
+        "          }" +
+        "        }, 1000);" +
+        "        return;" +
+        "      }" +
+        "      var nextBtn = document.querySelector('.ui-datepicker-next, .p-datepicker-next, .mat-calendar-next-button');" +
+        "      if(nextBtn){ nextBtn.click(); }" +
+        "      clicked++;" +
+        "      if(clicked > 30) clearInterval(timer);" +
+        "    }, 800);" +
+        "  }" +
+        "}" +
+        "})()", null);
     }
 
     private void selectQuota() {
