@@ -22,10 +22,8 @@ public class WebViewActivity extends AppCompatActivity {
 
     private WebView webView;
     private String userId, password, mpin, from, to, date, quota, trainClass;
-
-    // Passenger details
+    private String trainNo;
     private String passengerName, passengerAge, passengerGender, berthPref, mobileNumber;
-
     private Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -42,8 +40,8 @@ public class WebViewActivity extends AppCompatActivity {
         date = prefs.getString("date", "");
         quota = prefs.getString("quota", "General");
         trainClass = prefs.getString("class", "SL");
+        trainNo = prefs.getString("trainNo", "").trim();
 
-        // Passenger details (SharedPreferences se ya default)
         passengerName   = prefs.getString("pName", "RAHUL KUMAR");
         passengerAge    = prefs.getString("pAge", "28");
         passengerGender = prefs.getString("pGender", "Male");
@@ -72,7 +70,7 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
-        // Existing Steps
+        // ==================== TIMING SEQUENCE ====================
         webView.postDelayed(this::clickEnglish, 15000);
         webView.postDelayed(this::clickHamburger, 18000);
         webView.postDelayed(this::clickLoginRegister, 21000);
@@ -81,14 +79,19 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::fillFrom, 28000);
         webView.postDelayed(this::fillTo, 35000);
         webView.postDelayed(this::fillDate, 42000);
-        webView.postDelayed(this::selectQuota, 56000);
-        webView.postDelayed(this::selectClass, 58000);
-        webView.postDelayed(this::clickSearch, 61000);
-        webView.postDelayed(this::clickFirstTrain, 68000);
+        webView.postDelayed(this::selectQuota, 53000);
+        webView.postDelayed(this::selectClass, 55000);
+        webView.postDelayed(this::clickSearch, 58000);
 
-        // New Steps: Availability + Passenger Details
-        webView.postDelayed(this::clickFirstAvailableClass, 76000);
-        webView.postDelayed(this::fillPassengerDetails, 85000);
+        // Search ke baad FAST train select + Book Now + Passenger fill
+        if (!trainNo.isEmpty()) {
+            webView.postDelayed(this::clickFirstTrain, 62000);           // 4s baad saved train + class + Book Now
+            webView.postDelayed(this::clickFirstAvailableClass, 67000);  // Fallback (agar pehla miss ho)
+            webView.postDelayed(this::fillPassengerDetails, 72000);      // 5s baad Passenger fill
+            webView.postDelayed(this::fillPassengerDetails, 76000);      // Retry
+        } else {
+            webView.postDelayed(() -> showToast("NO_TRAIN_NUMBER_SAVED"), 62000);
+        }
     }
 
     private String extractCode(String full) {
@@ -163,7 +166,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 6. From Station (UNCHANGED) ====================
+    // ==================== 6. From Station ====================
     private void fillFrom() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -185,18 +188,18 @@ public class WebViewActivity extends AppCompatActivity {
             "        }" +
             "      }" +
             "      if(attempts > 8) clearInterval(timer);" +
-            "    }, 500);" +
+            "    }, 400);" +
             "    return;" +
             "  }" +
             "  el.value += val.charAt(i);" +
             "  el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "  i++; setTimeout(typeChar, 100);" +
+            "  i++; setTimeout(typeChar, 80);" +
             "}" +
             "typeChar();" +
             "})()", null);
     }
 
-    // ==================== 7. To Station (UNCHANGED) ====================
+    // ==================== 7. To Station ====================
     private void fillTo() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -218,18 +221,18 @@ public class WebViewActivity extends AppCompatActivity {
             "        }" +
             "      }" +
             "      if(attempts > 8) clearInterval(timer);" +
-            "    }, 500);" +
+            "    }, 400);" +
             "    return;" +
             "  }" +
             "  el.value += val.charAt(i);" +
             "  el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "  i++; setTimeout(typeChar, 100);" +
+            "  i++; setTimeout(typeChar, 80);" +
             "}" +
             "typeChar();" +
             "})()", null);
     }
 
-    // ==================== 8. Date (WORKING FIXED) ====================
+    // ==================== 8. Date ====================
     private void fillDate() {
         if (date == null || date.isEmpty()) return;
 
@@ -269,7 +272,6 @@ public class WebViewActivity extends AppCompatActivity {
             "  if(!input){ AndroidBridge.showToast('DATE_INPUT_NOT_FOUND'); return; }" +
             "  input.setAttribute('readonly','true');" +
             "  input.scrollIntoView({block:'center'});" +
-            "" +
             "  var wrapper = input.closest('.p-calendar, .ui-calendar, .form-group, .p-inputgroup, [class*=\"date\"]') || input.parentElement;" +
             "  var icon = null;" +
             "  if(wrapper){" +
@@ -311,7 +313,6 @@ public class WebViewActivity extends AppCompatActivity {
                 "    AndroidBridge.showToast('CALENDAR_OPENED');" +
                 "    navigate();" +
                 "  }, 200);" +
-                "" +
                 "  function getHeader(){" +
                 "    var sels=['.p-datepicker-title','.ui-datepicker-title','.p-datepicker-header','.p-datepicker-month','.p-datepicker-year','.ui-datepicker-header'];" +
                 "    var txt='';" +
@@ -323,7 +324,6 @@ public class WebViewActivity extends AppCompatActivity {
                 "    }" +
                 "    return txt.trim();" +
                 "  }" +
-                "" +
                 "  function curMY(){" +
                 "    var txt=getHeader(); if(!txt)return null;" +
                 "    var months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};" +
@@ -333,7 +333,6 @@ public class WebViewActivity extends AppCompatActivity {
                 "    if(!months[mk])return null;" +
                 "    return {month:months[mk],year:parseInt(m[2],10)};" +
                 "  }" +
-                "" +
                 "  function navigate(){" +
                 "    var attempts=0;" +
                 "    var t=setInterval(function(){" +
@@ -352,11 +351,7 @@ public class WebViewActivity extends AppCompatActivity {
                 "      if(attempts>3) clearInterval(t);" +
                 "    }, 600);" +
                 "  }" +
-                "" +
-                "  function waitAndPick(){" +
-                "    setTimeout(function(){ pick(); }, 700);" +
-                "  }" +
-                "" +
+                "  function waitAndPick(){ setTimeout(function(){ pick(); }, 600); }" +
                 "  function doNativeTap(el){" +
                 "    try {" +
                 "      var r = el.getBoundingClientRect();" +
@@ -366,7 +361,6 @@ public class WebViewActivity extends AppCompatActivity {
                 "      AndroidBridge.nativeTap(x, y);" +
                 "    } catch(e){}" +
                 "  }" +
-                "" +
                 "  function pick(){" +
                 "    var target=String(targetDay); var done=false;" +
                 "    var panel = document.querySelector('.p-datepicker-panel, .ui-datepicker, .p-datepicker, [class*=\"datepicker\"]');" +
@@ -414,13 +408,11 @@ public class WebViewActivity extends AppCompatActivity {
                 "        break;" +
                 "      }" +
                 "    }" +
-                "    if(!done){" +
-                "      AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' | ' + getHeader());" +
-                "    }" +
+                "    if(!done) AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' | ' + getHeader());" +
                 "  }" +
                 "})()";
             webView.evaluateJavascript(jsSelect, null);
-        }, 1500);
+        }, 1200);
     }
 
     // ==================== 9. Quota ====================
@@ -455,49 +447,111 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 12. First Train ====================
+    // ==================== 12. FAST: Saved Train + Class + Book Now ====================
     private void clickFirstTrain() {
-        webView.evaluateJavascript(
-            "javascript:(function(){" +
-            "var buttons = document.querySelectorAll('button, a');" +
-            "for(var i=0; i<buttons.length; i++){" +
-            "  var txt = (buttons[i].innerText || '').trim().toLowerCase();" +
-            "  if(txt.indexOf('book now') !== -1 || txt.indexOf('check availability') !== -1){" +
-            "    buttons[i].click(); return;" +
-            "  }" +
-            "}" +
-            "})()", null);
-    }
+        if (trainNo == null || trainNo.isEmpty()) return;
 
-    // ==================== 13. Check First Available Class ====================
-    private void clickFirstAvailableClass() {
         String js =
             "javascript:(function(){" +
-            "  AndroidBridge.showToast('CHECKING_AVAILABILITY');" +
-            "  var links = document.querySelectorAll('a, button, span');" +
-            "  for(var i=0; i<links.length; i++){" +
-            "    var t = (links[i].innerText || '').trim().toLowerCase();" +
-            "    if(t === 'check availability' || t === 'book now'){" +
-            "      links[i].click(); return;" +
+            "  var wantedTrain = '" + trainNo + "'.trim();" +
+            "  var wantedClass = '" + trainClass + "'.trim().toUpperCase();" +
+            "  AndroidBridge.showToast('SEARCHING_TRAIN ' + wantedTrain);" +
+            "  var map = {'SL':'SLEEPER', '3A':'AC 3', '2A':'AC 2', '1A':'AC FIRST', 'CC':'AC CHAIR', 'EC':'EXECUTIVE', '3E':'3E'};" +
+            "  var classTxt = map[wantedClass] || wantedClass;" +
+            "" +
+            "  var allEls = document.querySelectorAll('div, li, section, article');" +
+            "  var trainCard = null;" +
+            "  for(var i=0; i<allEls.length; i++){" +
+            "    var txt = (allEls[i].innerText || '').toUpperCase();" +
+            "    if(txt.indexOf(wantedTrain) !== -1 && txt.indexOf('BOOK NOW') !== -1){" +
+            "      if(!trainCard || allEls[i].innerText.length < trainCard.innerText.length){" +
+            "        trainCard = allEls[i];" +
+            "      }" +
             "    }" +
             "  }" +
-            "  var rows = document.querySelectorAll('tr, .train-class-row, [class*=\"class-row\"]');" +
-            "  for(var r=0; r<rows.length; r++){" +
-            "    var txt = (rows[r].innerText || '').toUpperCase();" +
-            "    if(txt.indexOf('AVAILABLE') !== -1 || txt.indexOf('AVL') !== -1 || txt.indexOf('RAC') !== -1){" +
-            "      rows[r].click();" +
-            "      var bookBtn = rows[r].querySelector('button, a');" +
-            "      if(bookBtn) bookBtn.click();" +
-            "      AndroidBridge.showToast('CLASS_SELECTED');" +
-            "      return;" +
+            "  if(!trainCard){" +
+            "    for(var j=0; j<allEls.length; j++){" +
+            "      var t2 = (allEls[j].innerText || '').toUpperCase();" +
+            "      if(t2.indexOf(wantedTrain) !== -1 && t2.length < 1500){" +
+            "        trainCard = allEls[j]; break;" +
+            "      }" +
             "    }" +
             "  }" +
-            "  AndroidBridge.showToast('NO_AVAILABLE_CLASS');" +
+            "  if(!trainCard){ AndroidBridge.showToast('TRAIN_NOT_FOUND ' + wantedTrain); return; }" +
+            "" +
+            "  trainCard.scrollIntoView({block:'center'});" +
+            "" +
+            "  var classBoxes = trainCard.querySelectorAll('div, button, span, label');" +
+            "  for(var c=0; c<classBoxes.length; c++){" +
+            "    var ct = (classBoxes[c].innerText || '').toUpperCase();" +
+            "    if(ct.length < 100 && (ct.indexOf(wantedClass) !== -1 || ct.indexOf(classTxt) !== -1)){" +
+            "      classBoxes[c].click();" +
+            "      classBoxes[c].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "      classBoxes[c].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "      AndroidBridge.showToast('CLASS_CLICKED ' + wantedClass);" +
+            "      break;" +
+            "    }" +
+            "  }" +
+            "" +
+            "  // FAST: 500ms me Book Now click" +
+            "  setTimeout(function(){" +
+            "    var btns = trainCard.querySelectorAll('button, a');" +
+            "    for(var b=0; b<btns.length; b++){" +
+            "      var bt = (btns[b].innerText || '').trim().toLowerCase();" +
+            "      if(bt === 'book now' || bt === 'check availability'){" +
+            "        btns[b].click();" +
+            "        AndroidBridge.showToast('BOOK_NOW_CLICKED');" +
+            "        return;" +
+            "      }" +
+            "    }" +
+            "    AndroidBridge.showToast('BOOK_NOW_NOT_FOUND');" +
+            "  }, 500);" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== 14. Fill Passenger Details ====================
+    // ==================== 13. FAST Fallback Availability ====================
+    private void clickFirstAvailableClass() {
+        if (trainNo == null || trainNo.isEmpty()) return;
+
+        String js =
+            "javascript:(function(){" +
+            "  var wantedTrain = '" + trainNo + "'.trim();" +
+            "  AndroidBridge.showToast('CHECK_AVAILABILITY ' + wantedTrain);" +
+            "  var cards = document.querySelectorAll('div, li, section, article');" +
+            "  var targetCard = null;" +
+            "  for(var i=0; i<cards.length; i++){" +
+            "    var t = (cards[i].innerText || '').toUpperCase();" +
+            "    if(t.indexOf(wantedTrain) !== -1 && t.length < 2000){" +
+            "      targetCard = cards[i]; break;" +
+            "    }" +
+            "  }" +
+            "  if(!targetCard){ AndroidBridge.showToast('TRAIN_CARD_NOT_FOUND'); return; }" +
+            "  var classes = targetCard.querySelectorAll('div, button, span');" +
+            "  for(var c=0; c<classes.length; c++){" +
+            "    var ct = (classes[c].innerText || '').toUpperCase();" +
+            "    if(ct.length < 100 && (ct.indexOf('SLEEPER') !== -1 || ct.indexOf('AC 3') !== -1 || ct.indexOf('CHAIR') !== -1 || ct.indexOf('3E') !== -1)){" +
+            "      classes[c].click();" +
+            "      AndroidBridge.showToast('AVAILABLE_CLASS_CLICKED');" +
+            "      break;" +
+            "    }" +
+            "  }" +
+            "  setTimeout(function(){" +
+            "    var btns = targetCard.querySelectorAll('button, a');" +
+            "    for(var b=0; b<btns.length; b++){" +
+            "      var bt = (btns[b].innerText || '').trim().toLowerCase();" +
+            "      if(bt === 'book now' || bt === 'check availability'){" +
+            "        btns[b].click();" +
+            "        AndroidBridge.showToast('BOOK_NOW_CLICKED');" +
+            "        return;" +
+            "      }" +
+            "    }" +
+            "  }, 500);" +
+            "})()";
+        webView.evaluateJavascript(js, null);
+    }
+
+    // ==================== 14. Fill Passenger Details (COMPLETE) ====================
     private void fillPassengerDetails() {
         String js =
             "javascript:(function(){" +
