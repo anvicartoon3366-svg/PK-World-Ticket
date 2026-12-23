@@ -63,7 +63,7 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
 
-        // ==================== WORKING FIXED TIMING (Login -> Search) ====================
+        // ==================== WORKING FIXED TIMING (Login → Search) ====================
         webView.postDelayed(this::clickEnglish, 15000);
         webView.postDelayed(this::clickHamburger, 18000);
         webView.postDelayed(this::clickLoginRegister, 21000);
@@ -76,12 +76,16 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::selectClass, 55000);
         webView.postDelayed(this::clickSearch, 58000);
 
-        // ==================== FAST FLOW (Search ke baad) ====================
+        // ==================== SINGLE CHECK FLOW ====================
         if (!trainNo.isEmpty()) {
+            // 1) Saved train + saved class box (1A / 3A / SL)
             webView.postDelayed(this::selectSavedTrainAndClassBox, 62000);
+            // 2) Saved class tab (1A / 3A / SL)
             webView.postDelayed(this::clickSubClassTab, 64000);
+            // 3) Sirf ek baar AVAILABLE-XX click
             webView.postDelayed(this::clickAvailabilitySeat, 66000);
-            webView.postDelayed(this::clickBookNow, 68500);
+            // 4) 2 second wait ke baad Book Now click
+            webView.postDelayed(this::clickBookNow, 68000);
         } else {
             webView.postDelayed(() -> showToast("NO_TRAIN_NUMBER_SAVED"), 62000);
         }
@@ -526,7 +530,7 @@ public class WebViewActivity extends AppCompatActivity {
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== STEP 3: Availability Seat Box (STRICT INNERMOST) ====================
+    // ==================== STEP 3: Single Availability Seat Click ====================
     private void clickAvailabilitySeat() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
@@ -545,7 +549,6 @@ public class WebViewActivity extends AppCompatActivity {
             "  }" +
             "  if(!trainCard){ AndroidBridge.showToast('STEP3_TRAIN_NOT_FOUND'); return; }" +
             "" +
-            "  // Exact availability box: 'AVAILABLE-1' / 'AVAILABLE-7' (no BOOK NOW container)" +
             "  var boxes = trainCard.querySelectorAll('div, span, button, label, p');" +
             "  var target = null; var targetLen = 999999;" +
             "  for(var b=0; b<boxes.length; b++){" +
@@ -559,11 +562,6 @@ public class WebViewActivity extends AppCompatActivity {
             "" +
             "  target.scrollIntoView({block:'center'});" +
             "  target.click();" +
-            "  try {" +
-            "    var r = target.getBoundingClientRect();" +
-            "    var dpr = window.devicePixelRatio || 1;" +
-            "    AndroidBridge.nativeTap(Math.round((r.left + r.width/2) * dpr), Math.round((r.top + r.height/2) * dpr));" +
-            "  } catch(e){}" +
             "  AndroidBridge.showToast('STEP3_SEAT_CLICKED');" +
             "})()";
         webView.evaluateJavascript(js, null);
