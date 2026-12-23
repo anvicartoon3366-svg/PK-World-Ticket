@@ -83,19 +83,17 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::selectClass, 55000);
         webView.postDelayed(this::clickSearch, 58000);
 
-        // 3-Step Fast Train Flow (Only if trainNo saved)
+        // STRICT: Sirf saved trainNo aur saved class ke saath
         if (!trainNo.isEmpty()) {
-            // Step 1: Saved train card dhoondo
-            webView.postDelayed(this::step1SelectTrainCard, 62000);
-            // Step 2: Saved class exact tab select karo
-            webView.postDelayed(this::step2SelectClassTab, 65000);
-            // Step 3a: Available seats load hone ke baad availability box click
-            webView.postDelayed(this::step3ClickAvailability, 69000);
-            // Step 3b: Book Now click
-            webView.postDelayed(this::step3ClickBookNow, 72000);
-            // Step 4: Passenger details fill
-            webView.postDelayed(this::fillPassengerDetails, 78000);
-            webView.postDelayed(this::fillPassengerDetails, 82000);
+            // Step 1: Saved Train + Saved Class Tab
+            webView.postDelayed(this::selectSavedTrainAndClass, 62000);
+            // Step 2: Availability Seat Box Click
+            webView.postDelayed(this::clickAvailabilitySeat, 66000);
+            // Step 3: Book Now Click
+            webView.postDelayed(this::clickBookNow, 70000);
+            // Step 4: Passenger Details
+            webView.postDelayed(this::fillPassengerDetails, 76000);
+            webView.postDelayed(this::fillPassengerDetails, 81000);
         } else {
             webView.postDelayed(() -> showToast("NO_TRAIN_NUMBER_SAVED"), 62000);
         }
@@ -454,129 +452,126 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== STEP 1: Saved Train Card Dhoondo ====================
-    private void step1SelectTrainCard() {
+    // ==================== STEP 1: Saved Train + Saved Class Tab ====================
+    private void selectSavedTrainAndClass() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
         String js =
             "javascript:(function(){" +
             "  var wantedTrain = '" + trainNo + "'.trim();" +
-            "  AndroidBridge.showToast('STEP1_FIND_TRAIN_' + wantedTrain);" +
+            "  var wantedClass = '" + trainClass + "'.trim().toUpperCase();" +
+            "  AndroidBridge.showToast('STEP1_' + wantedTrain + '_' + wantedClass);" +
+            "" +
+            "  // 1) Saved train number wala exact card dhoondo" +
             "  var allEls = document.querySelectorAll('div, li, section, article');" +
             "  var trainCard = null; var bestLen = 999999;" +
             "  for(var i=0; i<allEls.length; i++){" +
             "    var txt = (allEls[i].innerText || '').toUpperCase();" +
-            "    if((txt.indexOf('(' + wantedTrain + ')') !== -1 || txt.indexOf(wantedTrain) !== -1)" +
-            "        && txt.indexOf('BOOK NOW') !== -1){" +
-            "      if(txt.length < bestLen){" +
-            "        bestLen = txt.length;" +
-            "        trainCard = allEls[i];" +
+            "    if(txt.indexOf('(' + wantedTrain + ')') !== -1 && txt.indexOf('BOOK NOW') !== -1){" +
+            "      if(txt.length < bestLen){ bestLen = txt.length; trainCard = allEls[i]; }" +
+            "    }" +
+            "  }" +
+            "  if(!trainCard){" +
+            "    for(var j=0; j<allEls.length; j++){" +
+            "      var t2 = (allEls[j].innerText || '').toUpperCase();" +
+            "      if(t2.indexOf(wantedTrain) !== -1 && t2.indexOf('BOOK NOW') !== -1 && t2.length < bestLen){" +
+            "        bestLen = t2.length; trainCard = allEls[j];" +
             "      }" +
             "    }" +
             "  }" +
             "  if(!trainCard){ AndroidBridge.showToast('STEP1_TRAIN_NOT_FOUND'); return; }" +
-            "  trainCard.setAttribute('data-saved-train-card', 'true');" +
-            "  trainCard.scrollIntoView({block:'center'});" +
-            "  AndroidBridge.showToast('STEP1_TRAIN_FOUND');" +
-            "})()";
-        webView.evaluateJavascript(js, null);
-    }
-
-    // ==================== STEP 2: Saved Class Exact Tab Select ====================
-    private void step2SelectClassTab() {
-        if (trainNo == null || trainNo.isEmpty()) return;
-
-        String js =
-            "javascript:(function(){" +
-            "  var wantedClass = '" + trainClass + "'.trim().toUpperCase();" +
-            "  AndroidBridge.showToast('STEP2_CLASS_' + wantedClass);" +
-            "  var trainCard = document.querySelector('[data-saved-train-card=\"true\"]');" +
-            "  if(!trainCard){ AndroidBridge.showToast('STEP2_CARD_MISSING'); return; }" +
             "" +
+            "  trainCard.scrollIntoView({block:'center'});" +
+            "" +
+            "  // 2) Saved class exact tab (jaise '3A' ya 'SL') click karo" +
             "  var tabs = trainCard.querySelectorAll('span, div, button, label, li, a');" +
             "  var clicked = false;" +
-            "  // Pehle exact tab text (jaise '3A', 'SL', '2A') dhoondo" +
-            "  for(var i=0; i<tabs.length; i++){" +
-            "    var t = (tabs[i].innerText || '').trim().toUpperCase();" +
-            "    if(t === wantedClass){" +
-            "      tabs[i].scrollIntoView({block:'center'});" +
-            "      tabs[i].click();" +
-            "      tabs[i].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
-            "      tabs[i].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "  for(var t=0; t<tabs.length; t++){" +
+            "    var val = (tabs[t].innerText || '').trim().toUpperCase();" +
+            "    if(val === wantedClass){" +
+            "      tabs[t].click();" +
+            "      tabs[t].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "      tabs[t].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
             "      clicked = true;" +
-            "      AndroidBridge.showToast('STEP2_CLASS_SELECTED_' + wantedClass);" +
+            "      AndroidBridge.showToast('STEP1_CLASS_CLICKED_' + wantedClass);" +
             "      break;" +
             "    }" +
             "  }" +
-            "  // Fallback: agar tab na mile to class box text match karo" +
             "  if(!clicked){" +
-            "    var map = {'SL':'SLEEPER', '3A':'AC 3', '2A':'AC 2', '1A':'AC FIRST', 'CC':'AC CHAIR', 'EC':'EXECUTIVE', '3E':'3E'};" +
-            "    var classTxt = map[wantedClass] || wantedClass;" +
-            "    for(var j=0; j<tabs.length; j++){" +
-            "      var t2 = (tabs[j].innerText || '').toUpperCase();" +
-            "      if(t2.length < 80 && (t2.indexOf(wantedClass) !== -1 || t2.indexOf(classTxt) !== -1)){" +
-            "        tabs[j].click();" +
-            "        clicked = true;" +
-            "        AndroidBridge.showToast('STEP2_CLASS_BOX_SELECTED');" +
-            "        break;" +
-            "      }" +
-            "    }" +
+            "    AndroidBridge.showToast('STEP1_CLASS_TAB_NOT_FOUND');" +
             "  }" +
-            "  if(!clicked) AndroidBridge.showToast('STEP2_CLASS_NOT_FOUND');" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== STEP 3a: Availability Seat Box Click ====================
-    private void step3ClickAvailability() {
+    // ==================== STEP 2: Availability Seat Box Click ====================
+    private void clickAvailabilitySeat() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
         String js =
             "javascript:(function(){" +
-            "  AndroidBridge.showToast('STEP3A_SELECT_SEAT');" +
-            "  var trainCard = document.querySelector('[data-saved-train-card=\"true\"]');" +
-            "  if(!trainCard){ AndroidBridge.showToast('STEP3A_CARD_MISSING'); return; }" +
+            "  var wantedTrain = '" + trainNo + "'.trim();" +
+            "  AndroidBridge.showToast('STEP2_AVAILABILITY');" +
+            "" +
+            "  var allEls = document.querySelectorAll('div, li, section, article');" +
+            "  var trainCard = null; var bestLen = 999999;" +
+            "  for(var i=0; i<allEls.length; i++){" +
+            "    var txt = (allEls[i].innerText || '').toUpperCase();" +
+            "    if(txt.indexOf('(' + wantedTrain + ')') !== -1 && txt.indexOf('BOOK NOW') !== -1){" +
+            "      if(txt.length < bestLen){ bestLen = txt.length; trainCard = allEls[i]; }" +
+            "    }" +
+            "  }" +
+            "  if(!trainCard){ AndroidBridge.showToast('STEP2_TRAIN_NOT_FOUND'); return; }" +
             "" +
             "  var boxes = trainCard.querySelectorAll('div, span, button, label');" +
-            "  for(var i=0; i<boxes.length; i++){" +
-            "    var t = (boxes[i].innerText || '').toUpperCase();" +
+            "  for(var b=0; b<boxes.length; b++){" +
+            "    var t = (boxes[b].innerText || '').toUpperCase();" +
             "    if(t.indexOf('AVAILABLE') !== -1 || t.indexOf('AVL') !== -1 || t.indexOf('RAC') !== -1){" +
-            "      boxes[i].scrollIntoView({block:'center'});" +
-            "      boxes[i].click();" +
-            "      boxes[i].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
-            "      boxes[i].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
-            "      AndroidBridge.showToast('STEP3A_SEAT_SELECTED');" +
+            "      boxes[b].scrollIntoView({block:'center'});" +
+            "      boxes[b].click();" +
+            "      boxes[b].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "      boxes[b].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "      AndroidBridge.showToast('STEP2_SEAT_CLICKED');" +
             "      return;" +
             "    }" +
             "  }" +
-            "  AndroidBridge.showToast('STEP3A_NO_AVAILABILITY');" +
+            "  AndroidBridge.showToast('STEP2_NO_AVAILABILITY');" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== STEP 3b: Book Now Click ====================
-    private void step3ClickBookNow() {
+    // ==================== STEP 3: Book Now Click ====================
+    private void clickBookNow() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
         String js =
             "javascript:(function(){" +
-            "  AndroidBridge.showToast('STEP3B_BOOK_NOW');" +
-            "  var trainCard = document.querySelector('[data-saved-train-card=\"true\"]');" +
-            "  if(!trainCard){ AndroidBridge.showToast('STEP3B_CARD_MISSING'); return; }" +
+            "  var wantedTrain = '" + trainNo + "'.trim();" +
+            "  AndroidBridge.showToast('STEP3_BOOK_NOW');" +
+            "" +
+            "  var allEls = document.querySelectorAll('div, li, section, article');" +
+            "  var trainCard = null; var bestLen = 999999;" +
+            "  for(var i=0; i<allEls.length; i++){" +
+            "    var txt = (allEls[i].innerText || '').toUpperCase();" +
+            "    if(txt.indexOf('(' + wantedTrain + ')') !== -1 && txt.indexOf('BOOK NOW') !== -1){" +
+            "      if(txt.length < bestLen){ bestLen = txt.length; trainCard = allEls[i]; }" +
+            "    }" +
+            "  }" +
+            "  if(!trainCard){ AndroidBridge.showToast('STEP3_TRAIN_NOT_FOUND'); return; }" +
             "" +
             "  var btns = trainCard.querySelectorAll('button, a');" +
-            "  for(var i=0; i<btns.length; i++){" +
-            "    var t = (btns[i].innerText || '').trim().toLowerCase();" +
+            "  for(var b=0; b<btns.length; b++){" +
+            "    var t = (btns[b].innerText || '').trim().toLowerCase();" +
             "    if(t.indexOf('book now') !== -1){" +
-            "      btns[i].scrollIntoView({block:'center'});" +
-            "      btns[i].click();" +
-            "      btns[i].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
-            "      btns[i].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
-            "      AndroidBridge.showToast('STEP3B_BOOK_NOW_CLICKED');" +
+            "      btns[b].scrollIntoView({block:'center'});" +
+            "      btns[b].click();" +
+            "      btns[b].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "      btns[b].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "      AndroidBridge.showToast('STEP3_BOOK_NOW_CLICKED');" +
             "      return;" +
             "    }" +
             "  }" +
-            "  AndroidBridge.showToast('STEP3B_BOOK_NOW_NOT_FOUND');" +
+            "  AndroidBridge.showToast('STEP3_BOOK_NOW_NOT_FOUND');" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
@@ -664,10 +659,9 @@ public class WebViewActivity extends AppCompatActivity {
         @JavascriptInterface public void selectQuota() { runOnUiThread(() -> WebViewActivity.this.selectQuota()); }
         @JavascriptInterface public void selectClass() { runOnUiThread(() -> WebViewActivity.this.selectClass()); }
         @JavascriptInterface public void clickSearch() { runOnUiThread(() -> WebViewActivity.this.clickSearch()); }
-        @JavascriptInterface public void step1SelectTrainCard() { runOnUiThread(() -> WebViewActivity.this.step1SelectTrainCard()); }
-        @JavascriptInterface public void step2SelectClassTab() { runOnUiThread(() -> WebViewActivity.this.step2SelectClassTab()); }
-        @JavascriptInterface public void step3ClickAvailability() { runOnUiThread(() -> WebViewActivity.this.step3ClickAvailability()); }
-        @JavascriptInterface public void step3ClickBookNow() { runOnUiThread(() -> WebViewActivity.this.step3ClickBookNow()); }
+        @JavascriptInterface public void selectSavedTrainAndClass() { runOnUiThread(() -> WebViewActivity.this.selectSavedTrainAndClass()); }
+        @JavascriptInterface public void clickAvailabilitySeat() { runOnUiThread(() -> WebViewActivity.this.clickAvailabilitySeat()); }
+        @JavascriptInterface public void clickBookNow() { runOnUiThread(() -> WebViewActivity.this.clickBookNow()); }
         @JavascriptInterface public void fillPassengerDetails() { runOnUiThread(() -> WebViewActivity.this.fillPassengerDetails()); }
 
         @JavascriptInterface
