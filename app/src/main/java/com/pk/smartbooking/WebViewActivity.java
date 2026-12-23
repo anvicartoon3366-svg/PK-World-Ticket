@@ -84,13 +84,13 @@ public class WebViewActivity extends AppCompatActivity {
         webView.postDelayed(this::clickSearch, 58000);
 
         if (!trainNo.isEmpty()) {
-            // Step 1: Saved Train Card + Saved Class (3A) inner box click
+            // Step 1: Exact train card + exact class inner box click (JS events only, no nativeTap)
             webView.postDelayed(this::selectSavedTrainAndClassBox, 62000);
-            // Step 2: Availability box (AVAILABLE-XX) click
+            // Step 2: Availability Seat Box click
             webView.postDelayed(this::clickAvailabilitySeat, 66000);
             // Step 3: Book Now click
             webView.postDelayed(this::clickBookNow, 70000);
-            // Step 4: Passenger details fill
+            // Step 4: Passenger Details
             webView.postDelayed(this::fillPassengerDetails, 76000);
             webView.postDelayed(this::fillPassengerDetails, 81000);
         } else {
@@ -451,7 +451,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== STEP 1: Saved Train Card + Exact Inner Class Box ====================
+    // ==================== STEP 1: Exact Inner Class Element + JS Events ====================
     private void selectSavedTrainAndClassBox() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
@@ -481,26 +481,20 @@ public class WebViewActivity extends AppCompatActivity {
             "" +
             "  trainCard.scrollIntoView({block:'center'});" +
             "" +
-            "  // Exact inner element dhoondo (sabse chhota innerText jisme class code ho)" +
             "  var map = {'SL':'SLEEPER', '3A':'AC 3 TIER', '2A':'AC 2 TIER', '1A':'AC FIRST', 'CC':'AC CHAIR', 'EC':'EXECUTIVE', '3E':'AC 3 ECONOMY'};" +
             "  var classBoxTxt = map[wantedClass] || wantedClass;" +
             "" +
-            "  var candidates = trainCard.querySelectorAll('button, label, span, p, div');" +
+            "  // Sabse chhota inner element dhoondo jo class text dikhaye" +
+            "  var candidates = trainCard.querySelectorAll('button, label, span, p, div, a');" +
             "  var targetEl = null; var targetLen = 999999;" +
             "  for(var b=0; b<candidates.length; b++){" +
             "    var bt = (candidates[b].innerText || '').toUpperCase().trim();" +
             "    if(bt.length === 0) continue;" +
-            "    // Exact class code ya class box text match karo, par bahut bada container nahi" +
             "    if(bt.length < 80 && (bt.indexOf('(' + wantedClass + ')') !== -1 || bt.indexOf(classBoxTxt) !== -1)){" +
-            "      if(bt.length < targetLen){" +
-            "        targetLen = bt.length;" +
-            "        targetEl = candidates[b];" +
-            "      }" +
+            "      if(bt.length < targetLen){ targetLen = bt.length; targetEl = candidates[b]; }" +
             "    }" +
             "  }" +
-            "" +
             "  if(!targetEl){" +
-            "    // Fallback: 'Sleeper (SL)' ya 'AC 3 Tier (3A)' jaisa text" +
             "    for(var f=0; f<candidates.length; f++){" +
             "      var ft = (candidates[f].innerText || '').toUpperCase().trim();" +
             "      if(ft.length > 0 && ft.length < 80 && ft.indexOf(wantedClass) !== -1){" +
@@ -508,16 +502,18 @@ public class WebViewActivity extends AppCompatActivity {
             "      }" +
             "    }" +
             "  }" +
-            "" +
             "  if(!targetEl){ AndroidBridge.showToast('STEP1_CLASS_NOT_FOUND_' + wantedClass); return; }" +
             "" +
             "  targetEl.scrollIntoView({block:'center'});" +
-            "  // Single JS click + Native touch" +
+            "  // Sirf JS click + Pointer/Mouse events (Angular bindings trigger karne ke liye)" +
             "  targetEl.click();" +
             "  try {" +
-            "    var r = targetEl.getBoundingClientRect();" +
-            "    var dpr = window.devicePixelRatio || 1;" +
-            "    AndroidBridge.nativeTap(Math.round((r.left + r.width/2) * dpr), Math.round((r.top + r.height/2) * dpr));" +
+            "    targetEl.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "    targetEl.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+            "    if(window.PointerEvent){" +
+            "      targetEl.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));" +
+            "      targetEl.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));" +
+            "    }" +
             "  } catch(e){}" +
             "  AndroidBridge.showToast('STEP1_CLASS_CLICKED_' + wantedClass);" +
             "})()";
@@ -550,9 +546,8 @@ public class WebViewActivity extends AppCompatActivity {
             "      boxes[b].scrollIntoView({block:'center'});" +
             "      boxes[b].click();" +
             "      try {" +
-            "        var r = boxes[b].getBoundingClientRect();" +
-            "        var dpr = window.devicePixelRatio || 1;" +
-            "        AndroidBridge.nativeTap(Math.round((r.left + r.width/2) * dpr), Math.round((r.top + r.height/2) * dpr));" +
+            "        boxes[b].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "        boxes[b].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
             "      } catch(e){}" +
             "      AndroidBridge.showToast('STEP2_SEAT_CLICKED');" +
             "      return;" +
@@ -589,9 +584,8 @@ public class WebViewActivity extends AppCompatActivity {
             "      btns[b].scrollIntoView({block:'center'});" +
             "      btns[b].click();" +
             "      try {" +
-            "        var r = btns[b].getBoundingClientRect();" +
-            "        var dpr = window.devicePixelRatio || 1;" +
-            "        AndroidBridge.nativeTap(Math.round((r.left + r.width/2) * dpr), Math.round((r.top + r.height/2) * dpr));" +
+            "        btns[b].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
+            "        btns[b].dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
             "      } catch(e){}" +
             "      AndroidBridge.showToast('STEP3_BOOK_NOW_CLICKED');" +
             "      return;" +
