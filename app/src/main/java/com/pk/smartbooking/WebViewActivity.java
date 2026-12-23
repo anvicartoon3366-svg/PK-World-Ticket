@@ -221,7 +221,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== 8. Date (NO KEYBOARD + ICON CLICK + DEBUG) ====================
+    // ==================== 8. Date (FINAL: JS + Mouse + Native Touch) ====================
     private void fillDate() {
         if (date == null || date.isEmpty()) return;
 
@@ -243,10 +243,9 @@ public class WebViewActivity extends AppCompatActivity {
             return;
         }
 
-        // Force keyboard hide
         runOnUiThread(this::hideKeyboardNative);
 
-        // Step A: Input readonly karo + Calendar Icon click
+        // Step A: Input readonly + Calendar Icon click
         String jsOpen =
             "javascript:(function(){" +
             "  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();" +
@@ -289,7 +288,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()";
         webView.evaluateJavascript(jsOpen, null);
 
-        // Step B: 1.5s baad calendar check + Next Arrow + Day Select + Debug
+        // Step B: Calendar open -> Next Arrow -> Day click (JS + Mouse + Native Tap)
         mainHandler.postDelayed(() -> {
             hideKeyboardNative();
             String jsSelect =
@@ -355,6 +354,16 @@ public class WebViewActivity extends AppCompatActivity {
                 "    setTimeout(function(){ pick(); }, 700);" +
                 "  }" +
                 "" +
+                "  function doNativeTap(el){" +
+                "    try {" +
+                "      var r = el.getBoundingClientRect();" +
+                "      var dpr = window.devicePixelRatio || 1;" +
+                "      var x = Math.round((r.left + r.width/2) * dpr);" +
+                "      var y = Math.round((r.top + r.height/2) * dpr);" +
+                "      AndroidBridge.nativeTap(x, y);" +
+                "    } catch(e){}" +
+                "  }" +
+                "" +
                 "  function pick(){" +
                 "    var target=String(targetDay); var done=false;" +
                 "    var panel = document.querySelector('.p-datepicker-panel, .ui-datepicker, .p-datepicker, [class*=\"datepicker\"]');" +
@@ -377,6 +386,7 @@ public class WebViewActivity extends AppCompatActivity {
                 "        c.click();" +
                 "        c.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));" +
                 "        c.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
+                "        doNativeTap(c);" +
                 "        done = true;" +
                 "        AndroidBridge.showToast('CLICKED_DAY ' + target);" +
                 "        break;" +
@@ -397,6 +407,7 @@ public class WebViewActivity extends AppCompatActivity {
                 "          if(tdcls.indexOf('disabled') !== -1 || tdcls.indexOf('other-month') !== -1) continue;" +
                 "        }" +
                 "        e.click();" +
+                "        doNativeTap(e);" +
                 "        done = true;" +
                 "        AndroidBridge.showToast('CLICKED_DAY_GEN ' + target);" +
                 "        break;" +
@@ -404,13 +415,7 @@ public class WebViewActivity extends AppCompatActivity {
                 "    }" +
                 "" +
                 "    if(!done){" +
-                "      var dbg=[];" +
-                "      var allEls = panel.querySelectorAll('td, span, a, button');" +
-                "      for(var d=0; d<allEls.length; d++){" +
-                "        var t=(allEls[d].innerText||'').trim();" +
-                "        if(t && t.length<=2 && !isNaN(t)) dbg.push(t);" +
-                "      }" +
-                "      AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' | ' + getHeader() + ' | ' + dbg.slice(0,8).join(','));" +
+                "      AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' | ' + getHeader());" +
                 "    }" +
                 "  }" +
                 "})()";
