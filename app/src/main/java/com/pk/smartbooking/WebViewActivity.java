@@ -61,6 +61,7 @@ public class WebViewActivity extends AppCompatActivity {
         return full;
     }
 
+    // ==================== STEP 1: English ====================
     private void clickEnglish() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -72,6 +73,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 2: Hamburger ====================
     private void clickHamburger() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -86,6 +88,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 3: Login/Register ====================
     private void clickLoginRegister() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -97,6 +100,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 4: Fill Login ====================
     private void fillLogin() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -109,6 +113,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 5: Sign In ====================
     private void clickSignIn() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -120,6 +125,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 6: From Station ====================
     private void fillFrom() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -134,12 +140,16 @@ public class WebViewActivity extends AppCompatActivity {
             "    var timer = setInterval(function(){" +
             "      attempts++;" +
             "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "      var exact = null, partial = null;" +
             "      for(var j=0; j<items.length; j++){" +
             "        var txt = (items[j].innerText || '').toLowerCase();" +
             "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
-            "          items[j].click(); clearInterval(timer); return;" +
+            "          if(txt.indexOf('(' + val.toLowerCase() + ')') !== -1){ exact = items[j]; break; }" +
+            "          if(!partial) partial = items[j];" +
             "        }" +
             "      }" +
+            "      var pick = exact || partial;" +
+            "      if(pick){ pick.click(); clearInterval(timer); return; }" +
             "      if(attempts > 8) clearInterval(timer);" +
             "    }, 500);" +
             "    return;" +
@@ -152,6 +162,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 7: To Station ====================
     private void fillTo() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -166,12 +177,16 @@ public class WebViewActivity extends AppCompatActivity {
             "    var timer = setInterval(function(){" +
             "      attempts++;" +
             "      var items = document.querySelectorAll('ul li, li, .dropdown-item, [role=\"option\"], .ui-dropdown-item');" +
+            "      var exact = null, partial = null;" +
             "      for(var j=0; j<items.length; j++){" +
             "        var txt = (items[j].innerText || '').toLowerCase();" +
             "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
-            "          items[j].click(); clearInterval(timer); return;" +
+            "          if(txt.indexOf('(' + val.toLowerCase() + ')') !== -1){ exact = items[j]; break; }" +
+            "          if(!partial) partial = items[j];" +
             "        }" +
             "      }" +
+            "      var pick = exact || partial;" +
+            "      if(pick){ pick.click(); clearInterval(timer); return; }" +
             "      if(attempts > 8) clearInterval(timer);" +
             "    }, 500);" +
             "    return;" +
@@ -184,60 +199,169 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 8: Date (FIXED) ====================
     private void fillDate() {
-    webView.evaluateJavascript(
-        "javascript:(function(){" +
-        "var day = '" + date.split("/")[0] + "';" +
-        "var month = parseInt('" + date.split("/")[1] + "');" +
-        "var year = parseInt('" + date.split("/")[2] + "');" +
-        "var today = new Date();" +
-        "var todayMonth = today.getMonth() + 1;" +
-        "var todayYear = today.getFullYear();" +
-        "var diff = (year - todayYear) * 12 + (month - todayMonth);" +
-        "var inputs = document.querySelectorAll('input');" +
-        "for(var i=0; i<inputs.length; i++){" +
-        "  var ph = (inputs[i].placeholder || '').toLowerCase();" +
-        "  var id = (inputs[i].id || '').toLowerCase();" +
-        "  if(ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
-        "    var el = inputs[i];" +
-        "    el.focus();" +
-        "    el.click();" +
-        "    var clicked = 0;" +
-        "    var timer = setInterval(function(){" +
-        "      if(clicked >= diff){" +
-        "        clearInterval(timer);" +
-        "        setTimeout(function(){" +
-        "          var cells = document.querySelectorAll('td, a, span, button');" +
-        "          var found = false;" +
-        "          for(var j=0; j<cells.length; j++){" +
-        "            var txt = (cells[j].innerText || '').trim();" +
-        "            if(txt === day){" +
-        "              cells[j].click();" +
-        "              if(cells[j].parentElement){ cells[j].parentElement.click(); }" +
-        "              found = true; break;" +
-        "            }" +
-        "          }" +
-        "          if(!found){" +
-        "            for(var k=0; k<cells.length; k++){" +
-        "              var t2 = (cells[k].innerText || '').trim();" +
-        "              if(t2.length > 0 && t2.length <= 2 && !isNaN(t2)){" +
-        "                cells[k].click(); break;" +
-        "              }" +
-        "            }" +
-        "          }" +
-        "        }, 1000);" +
-        "        return;" +
-        "      }" +
-        "      var nextBtn = document.querySelector('.ui-datepicker-next, .p-datepicker-next, .mat-calendar-next-button');" +
-        "      if(nextBtn){ nextBtn.click(); }" +
-        "      clicked++;" +
-        "      if(clicked > 30) clearInterval(timer);" +
-        "    }, 800);" +
-        "  }" +
-        "}" +
-        "})()", null);
+        if (date == null || date.isEmpty()) return;
+
+        // Support both DD/MM/YYYY and YYYY-MM-DD
+        String normalized = date.trim();
+        if (normalized.contains("-")) {
+            String[] p = normalized.split("-");
+            if (p.length == 3) normalized = p[2] + "/" + p[1] + "/" + p[0];
+        }
+
+        String[] parts = normalized.split("/");
+        if (parts.length != 3) return;
+
+        int targetDay, targetMonth, targetYear;
+        try {
+            targetDay   = Integer.parseInt(parts[0].trim());
+            targetMonth = Integer.parseInt(parts[1].trim());
+            targetYear  = Integer.parseInt(parts[2].trim());
+        } catch (Exception e) {
+            return;
+        }
+
+        String js =
+            "javascript:(function(){" +
+            "  var targetDay   = " + targetDay   + ";" +
+            "  var targetMonth = " + targetMonth + ";" +
+            "  var targetYear  = " + targetYear  + ";" +
+            "" +
+            "  // 1) Find date input" +
+            "  var input = null;" +
+            "  var inputs = document.querySelectorAll('input');" +
+            "  for (var i=0; i<inputs.length; i++){" +
+            "    var ph = (inputs[i].placeholder || '').toLowerCase();" +
+            "    var id = (inputs[i].id || '').toLowerCase();" +
+            "    if (ph.indexOf('dd/mm') !== -1 || id.indexOf('date') !== -1){" +
+            "      input = inputs[i]; break;" +
+            "    }" +
+            "  }" +
+            "  if (!input) { console.log('DATE_INPUT_NOT_FOUND'); return; }" +
+            "" +
+            "  // 2) Open calendar" +
+            "  input.focus();" +
+            "  input.click();" +
+            "" +
+            "  // 3) Wait for calendar DOM" +
+            "  var openAttempts = 0;" +
+            "  var openTimer = setInterval(function(){" +
+            "    openAttempts++;" +
+            "    var cal = document.querySelector('.ui-datepicker, .p-datepicker, .mat-calendar, [class*=\"datepicker\"]');" +
+            "    if (!cal) {" +
+            "      if (openAttempts > 20) { console.log('CALENDAR_NOT_OPEN'); clearInterval(openTimer); }" +
+            "      return;" +
+            "    }" +
+            "    clearInterval(openTimer);" +
+            "    navigateToMonth();" +
+            "  }, 300);" +
+            "" +
+            "  function getHeaderText(){" +
+            "    var sels = ['.ui-datepicker-title', '.p-datepicker-title', '.mat-calendar-period-button', '.ui-datepicker-header'];" +
+            "    for (var i=0; i<sels.length; i++){" +
+            "      var el = document.querySelector(sels[i]);" +
+            "      if (el && el.innerText) return el.innerText.trim();" +
+            "    }" +
+            "    return '';" +
+            "  }" +
+            "" +
+            "  function currentMonthYear(){" +
+            "    var txt = getHeaderText();" +
+            "    if (!txt) return null;" +
+            "    var months = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};" +
+            "    var m = txt.match(/([A-Za-z]+)\\s+(\\d{4})/);" +
+            "    if (!m) return null;" +
+            "    var mk = m[1].substring(0,3).toLowerCase();" +
+            "    if (!months[mk]) return null;" +
+            "    return { month: months[mk], year: parseInt(m[2],10) };" +
+            "  }" +
+            "" +
+            "  function navigateToMonth(){" +
+            "    var attempts = 0;" +
+            "    var timer = setInterval(function(){" +
+            "      attempts++;" +
+            "      var cur = currentMonthYear();" +
+            "      if (!cur) { if (attempts > 20) { clearInterval(timer); selectDay(); } return; }" +
+            "      var diff = (targetYear - cur.year) * 12 + (targetMonth - cur.month);" +
+            "      if (diff === 0) { clearInterval(timer); selectDay(); return; }" +
+            "      var btn = document.querySelector(diff > 0" +
+            "        ? '.ui-datepicker-next, .p-datepicker-next, .mat-calendar-next-button, button[aria-label*=\"Next\"]'" +
+            "        : '.ui-datepicker-prev, .p-datepicker-prev, .mat-calendar-previous-button, button[aria-label*=\"Previous\"]');" +
+            "      if (!btn || btn.disabled) { clearInterval(timer); selectDay(); return; }" +
+            "      btn.click();" +
+            "      if (attempts > 30) clearInterval(timer);" +
+            "    }, 600);" +
+            "  }" +
+            "" +
+            "  function selectDay(){" +
+            "    setTimeout(function(){" +
+            "      var target = String(targetDay);" +
+            "      var clicked = false;" +
+            "" +
+            "      // STRATEGY 1: PrimeNG / jQuery UI calendar (IRCTC current)" +
+            "      var pCells = document.querySelectorAll(" +
+            "        '.ui-datepicker-calendar td:not(.ui-datepicker-other-month) > a, ' +" +
+            "        '.ui-datepicker-calendar td:not(.ui-datepicker-other-month) > span, ' +" +
+            "        '.p-datepicker-calendar td:not(.p-datepicker-other-month) > span, ' +" +
+            "        '.p-datepicker-calendar td:not(.p-datepicker-other-month) > a'" +
+            "      );" +
+            "      for (var i=0; i<pCells.length; i++){" +
+            "        var cell = pCells[i];" +
+            "        var txt = (cell.innerText || cell.textContent || '').trim();" +
+            "        if (txt === target){" +
+            "          if (cell.classList.contains('ui-state-disabled') || cell.classList.contains('p-disabled')) continue;" +
+            "          cell.click();" +
+            "          clicked = true;" +
+            "          console.log('CLICKED_DAY ' + target);" +
+            "          break;" +
+            "        }" +
+            "      }" +
+            "" +
+            "      // STRATEGY 2: Angular Material calendar" +
+            "      if (!clicked){" +
+            "        var mCells = document.querySelectorAll('.mat-calendar-body-cell:not(.mat-calendar-body-disabled)');" +
+            "        for (var j=0; j<mCells.length; j++){" +
+            "          var t2 = (mCells[j].innerText || '').trim();" +
+            "          if (t2 === target) { mCells[j].click(); clicked = true; console.log('CLICKED_DAY_MAT ' + target); break; }" +
+            "        }" +
+            "      }" +
+            "" +
+            "      // STRATEGY 3: Generic fallback inside active month tbody" +
+            "      if (!clicked){" +
+            "        var tbs = document.querySelectorAll('.ui-datepicker-calendar tbody, .p-datepicker-calendar tbody, .mat-calendar-body');" +
+            "        for (var t=0; t<tbs.length; t++){" +
+            "          var tds = tbs[t].querySelectorAll('td');" +
+            "          for (var k=0; k<tds.length; k++){" +
+            "            var td = tds[k];" +
+            "            if (td.classList.contains('ui-datepicker-other-month') ||" +
+            "                td.classList.contains('p-datepicker-other-month') ||" +
+            "                td.classList.contains('ui-state-disabled') ||" +
+            "                td.classList.contains('p-disabled')) continue;" +
+            "            var tt = (td.innerText || td.textContent || '').trim();" +
+            "            if (tt === target){" +
+            "              var inner = td.querySelector('a, span, button');" +
+            "              (inner || td).click();" +
+            "              clicked = true;" +
+            "              console.log('CLICKED_DAY_FALLBACK ' + target);" +
+            "              break;" +
+            "            }" +
+            "          }" +
+            "          if (clicked) break;" +
+            "        }" +
+            "      }" +
+            "" +
+            "      if (!clicked){" +
+            "        console.log('DAY_NOT_FOUND ' + target + ' header=' + getHeaderText());" +
+            "      }" +
+            "    }, 1000);" +
+            "  }" +
+            "})()";
+
+        webView.evaluateJavascript(js, null);
     }
 
+    // ==================== STEP 9: Quota ====================
     private void selectQuota() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -246,6 +370,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 10: Class ====================
     private void selectClass() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -254,6 +379,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 11: Search ====================
     private void clickSearch() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -267,6 +393,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== STEP 12: First Train ====================
     private void clickFirstTrain() {
         webView.evaluateJavascript(
             "javascript:(function(){" +
@@ -280,24 +407,10 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
+    // ==================== JS Bridge ====================
     public class WebAppInterface {
-        @JavascriptInterface public void clickEnglish() { runOnUiThread(() -> clickEnglish()); }
-        @JavascriptInterface public void clickHamburger() { runOnUiThread(() -> clickHamburger()); }
-        @JavascriptInterface public void clickLoginRegister() { runOnUiThread(() -> clickLoginRegister()); }
-        @JavascriptInterface public void fillLogin() { runOnUiThread(() -> fillLogin()); }
-        @JavascriptInterface public void clickSignIn() { runOnUiThread(() -> clickSignIn()); }
-        @JavascriptInterface public void fillFrom() { runOnUiThread(() -> fillFrom()); }
-        @JavascriptInterface public void fillTo() { runOnUiThread(() -> fillTo()); }
-        @JavascriptInterface public void fillDate() { runOnUiThread(() -> fillDate()); }
-        @JavascriptInterface public void selectQuota() { runOnUiThread(() -> selectQuota()); }
-        @JavascriptInterface public void selectClass() { runOnUiThread(() -> selectClass()); }
-        @JavascriptInterface public void clickSearch() { runOnUiThread(() -> clickSearch()); }
-        @JavascriptInterface public void clickFirstTrain() { runOnUiThread(() -> clickFirstTrain()); }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        getSharedPreferences("PKData", MODE_PRIVATE).edit().putBoolean("autoFillActive", false).apply();
-    }
-}
+        @JavascriptInterface public void clickEnglish() { runOnUiThread(() -> WebViewActivity.this.clickEnglish()); }
+        @JavascriptInterface public void clickHamburger() { runOnUiThread(() -> WebViewActivity.this.clickHamburger()); }
+        @JavascriptInterface public void clickLoginRegister() { runOnUiThread(() -> WebViewActivity.this.clickLoginRegister()); }
+        @JavascriptInterface public void fillLogin() { runOnUiThread(() -> WebViewActivity.this.fillLogin()); }
+        @JavascriptInterface public void clickSignIn(
