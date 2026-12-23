@@ -49,14 +49,7 @@ public class WebViewActivity extends AppCompatActivity {
         ws.setUseWideViewPort(true);
         ws.setJavaScriptCanOpenWindowsAutomatically(true);
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                // Page load hote hi English click try karo
-                startFastFlow();
-            }
-        });
+        webView.setWebViewClient(new WebViewClient());
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -69,132 +62,29 @@ public class WebViewActivity extends AppCompatActivity {
         webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
 
         webView.loadUrl("https://www.irctc.co.in/nget/train-search");
-    }
 
-    // ==================== SMART FAST FLOW (Poll-based) ====================
-    private void startFastFlow() {
-        // Step 1: English button ready hone ka wait
-        waitForElement(
-            "(function(){ var b=document.querySelectorAll('button,a,div'); for(var i=0;i<b.length;i++){ if((b[i].innerText||'').trim().toLowerCase()==='english') return true; } return false; })()",
-            () -> {
-                clickEnglish();
-                // Step 2: Hamburger ready wait
-                waitForElement(
-                    "!!document.querySelector('button[aria-label*=\"menu\"],.hamburger,.menu-icon,.navbar-toggler')",
-                    () -> {
-                        clickHamburger();
-                        // Step 3: Login/Register ready wait
-                        waitForElement(
-                            "(function(){ var b=document.querySelectorAll('button,a,div,span'); for(var i=0;i<b.length;i++){ var t=(b[i].innerText||'').trim().toLowerCase(); if(t==='login / register'||t==='login/register') return true; } return false; })()",
-                            () -> {
-                                clickLoginRegister();
-                                // Step 4: Login form input ready wait
-                                waitForElement(
-                                    "!!document.querySelector('input[formcontrolname=\"userName\"],input[id*=\"user\"]')",
-                                    () -> {
-                                        fillLogin();
-                                        // Step 5: Sign In button ready wait
-                                        waitForElement(
-                                            "(function(){ var b=document.querySelectorAll('button,input[type=\"submit\"]'); for(var i=0;i<b.length;i++){ var t=(b[i].innerText||b[i].value||'').trim().toLowerCase(); if(t==='sign in'||t==='login'||t==='signin') return true; } return false; })()",
-                                            () -> {
-                                                clickSignIn();
-                                                // Step 6: From input ready wait
-                                                waitForElement(
-                                                    "!!document.querySelector('input[id*=\"origin\"],input[placeholder*=\"From\"]')",
-                                                    () -> {
-                                                        fillFrom();
-                                                        // Step 7: To input ready wait
-                                                        waitForElement(
-                                                            "!!document.querySelector('input[id*=\"destination\"],input[placeholder*=\"To\"]')",
-                                                            () -> {
-                                                                fillTo();
-                                                                // Step 8: Date input ready wait
-                                                                waitForElement(
-                                                                    "!!document.querySelector('input[placeholder*=\"dd/mm\"],input[id*=\"date\"]')",
-                                                                    () -> {
-                                                                        fillDate();
-                                                                        // Step 9: Quota + Class + Search
-                                                                        waitForElement(
-                                                                            "!!document.querySelector('select[id*=\"quota\"],select[formcontrolname*=\"quota\"]')",
-                                                                            () -> {
-                                                                                selectQuota();
-                                                                                selectClass();
-                                                                                waitForElement(
-                                                                                    "(function(){ var b=document.querySelectorAll('button'); for(var i=0;i<b.length;i++){ var t=(b[i].innerText||'').trim().toLowerCase(); if(t==='search trains'||t==='search') return true; } return false; })()",
-                                                                                    () -> {
-                                                                                        clickSearch();
-                                                                                        // Step 10: Train list ready wait
-                                                                                        if (!trainNo.isEmpty()) {
-                                                                                            waitForElement(
-                                                                                                "(function(){ var t=document.body.innerText||''; return t.indexOf('" + trainNo + "')!==-1 && t.indexOf('BOOK NOW')!==-1; })()",
-                                                                                                () -> {
-                                                                                                    selectSavedTrainAndClassBox();
-                                                                                                    // Step 11: Class Tab ready
-                                                                                                    mainHandler.postDelayed(() -> {
-                                                                                                        clickSubClassTab();
-                                                                                                        // Step 12: Availability ready
-                                                                                                        mainHandler.postDelayed(() -> {
-                                                                                                            clickAvailabilitySeat();
-                                                                                                            // Step 13: Book Now
-                                                                                                            mainHandler.postDelayed(this::clickBookNow, 1000);
-                                                                                                        }, 1500);
-                                                                                                    }, 1500);
-                                                                                                },
-                                                                                                15000
-                                                                                            );
-                                                                                        } else {
-                                                                                            showToast("NO_TRAIN_NUMBER_SAVED");
-                                                                                        }
-                                                                                    },
-                                                                                    10000
-                                                                                );
-                                                                            },
-                                                                            5000
-                                                                        );
-                                                                    },
-                                                                    8000
-                                                                );
-                                                            },
-                                                            5000
-                                                        );
-                                                    },
-                                                    10000
-                                                );
-                                            },
-                                            5000
-                                        );
-                                    },
-                                    10000
-                                );
-                            },
-                            10000
-                        );
-                    },
-                    10000
-                );
-            },
-            20000
-        );
-    }
+        // ==================== WORKING FIXED TIMING (Login -> Search) ====================
+        webView.postDelayed(this::clickEnglish, 15000);
+        webView.postDelayed(this::clickHamburger, 18000);
+        webView.postDelayed(this::clickLoginRegister, 21000);
+        webView.postDelayed(this::fillLogin, 23000);
+        webView.postDelayed(this::clickSignIn, 25000);
+        webView.postDelayed(this::fillFrom, 28000);
+        webView.postDelayed(this::fillTo, 35000);
+        webView.postDelayed(this::fillDate, 42000);
+        webView.postDelayed(this::selectQuota, 53000);
+        webView.postDelayed(this::selectClass, 55000);
+        webView.postDelayed(this::clickSearch, 58000);
 
-    // ==================== SMART WAIT HELPER ====================
-    private void waitForElement(String jsCheck, Runnable onReady, int maxWaitMs) {
-        final long start = System.currentTimeMillis();
-        final Runnable[] poll = new Runnable[1];
-        poll[0] = () -> {
-            if (System.currentTimeMillis() - start > maxWaitMs) {
-                Log.e("IRCTC_JS", "Timeout waiting for: " + jsCheck);
-                return;
-            }
-            webView.evaluateJavascript("javascript:(function(){ return " + jsCheck + " ? 'true' : 'false'; })()", result -> {
-                if (result != null && result.contains("true")) {
-                    mainHandler.post(onReady);
-                } else {
-                    mainHandler.postDelayed(poll[0], 300);
-                }
-            });
-        };
-        mainHandler.post(poll[0]);
+        // ==================== FAST FLOW (Search ke baad) ====================
+        if (!trainNo.isEmpty()) {
+            webView.postDelayed(this::selectSavedTrainAndClassBox, 62000);
+            webView.postDelayed(this::clickSubClassTab, 64000);
+            webView.postDelayed(this::clickAvailabilitySeat, 66000);
+            webView.postDelayed(this::clickBookNow, 68500);
+        } else {
+            webView.postDelayed(() -> showToast("NO_TRAIN_NUMBER_SAVED"), 62000);
+        }
     }
 
     private String extractCode(String full) {
@@ -287,16 +177,16 @@ public class WebViewActivity extends AppCompatActivity {
             "      for(var j=0; j<items.length; j++){" +
             "        var txt = (items[j].innerText || '').toLowerCase();" +
             "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
-            "          items[j].click(); clearInterval(timer); if(document.activeElement) document.activeElement.blur(); return;" +
+            "          items[j].click(); clearInterval(timer); return;" +
             "        }" +
             "      }" +
-            "      if(attempts > 10) clearInterval(timer);" +
-            "    }, 200);" +
+            "      if(attempts > 8) clearInterval(timer);" +
+            "    }, 400);" +
             "    return;" +
             "  }" +
             "  el.value += val.charAt(i);" +
             "  el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "  i++; setTimeout(typeChar, 30);" +
+            "  i++; setTimeout(typeChar, 80);" +
             "}" +
             "typeChar();" +
             "})()", null);
@@ -320,16 +210,16 @@ public class WebViewActivity extends AppCompatActivity {
             "      for(var j=0; j<items.length; j++){" +
             "        var txt = (items[j].innerText || '').toLowerCase();" +
             "        if(txt.indexOf(val.toLowerCase()) !== -1){" +
-            "          items[j].click(); clearInterval(timer); if(document.activeElement) document.activeElement.blur(); return;" +
+            "          items[j].click(); clearInterval(timer); return;" +
             "        }" +
             "      }" +
-            "      if(attempts > 10) clearInterval(timer);" +
-            "    }, 200);" +
+            "      if(attempts > 8) clearInterval(timer);" +
+            "    }, 400);" +
             "    return;" +
             "  }" +
             "  el.value += val.charAt(i);" +
             "  el.dispatchEvent(new Event('input', {bubbles:true}));" +
-            "  i++; setTimeout(typeChar, 30);" +
+            "  i++; setTimeout(typeChar, 80);" +
             "}" +
             "typeChar();" +
             "})()", null);
@@ -409,12 +299,13 @@ public class WebViewActivity extends AppCompatActivity {
                 "    openTries++;" +
                 "    var cal=document.querySelector('.p-datepicker,.ui-datepicker,.p-datepicker-panel,.mat-calendar,[class*=\"datepicker\"],[class*=\"calendar-panel\"]');" +
                 "    if(!cal){" +
-                "      if(openTries >= 15){ clearInterval(openTimer); AndroidBridge.showToast('CALENDAR_NOT_OPEN'); }" +
+                "      if(openTries >= 12){ clearInterval(openTimer); AndroidBridge.showToast('CALENDAR_NOT_OPEN'); }" +
                 "      return;" +
                 "    }" +
                 "    clearInterval(openTimer);" +
+                "    AndroidBridge.showToast('CALENDAR_OPENED');" +
                 "    navigate();" +
-                "  }, 150);" +
+                "  }, 200);" +
                 "  function getHeader(){" +
                 "    var sels=['.p-datepicker-title','.ui-datepicker-title','.p-datepicker-header','.p-datepicker-month','.p-datepicker-year','.ui-datepicker-header'];" +
                 "    var txt='';" +
@@ -451,9 +342,9 @@ public class WebViewActivity extends AppCompatActivity {
                 "      if(!nextBtn || nextBtn.disabled){ clearInterval(t); waitAndPick(); return; }" +
                 "      nextBtn.click();" +
                 "      if(attempts>3) clearInterval(t);" +
-                "    }, 250);" +
+                "    }, 600);" +
                 "  }" +
-                "  function waitAndPick(){ setTimeout(function(){ pick(); }, 250); }" +
+                "  function waitAndPick(){ setTimeout(function(){ pick(); }, 600); }" +
                 "  function doNativeTap(el){" +
                 "    try {" +
                 "      var r = el.getBoundingClientRect();" +
@@ -486,6 +377,7 @@ public class WebViewActivity extends AppCompatActivity {
                 "        c.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));" +
                 "        doNativeTap(c);" +
                 "        done = true;" +
+                "        AndroidBridge.showToast('CLICKED_DAY ' + target);" +
                 "        break;" +
                 "      }" +
                 "    }" +
@@ -505,13 +397,15 @@ public class WebViewActivity extends AppCompatActivity {
                 "        e.click();" +
                 "        doNativeTap(e);" +
                 "        done = true;" +
+                "        AndroidBridge.showToast('CLICKED_DAY_GEN ' + target);" +
                 "        break;" +
                 "      }" +
                 "    }" +
+                "    if(!done) AndroidBridge.showToast('DAY_NOT_FOUND ' + target + ' | ' + getHeader());" +
                 "  }" +
                 "})()";
             webView.evaluateJavascript(jsSelect, null);
-        }, 350);
+        }, 1200);
     }
 
     // ==================== 9. Quota ====================
@@ -546,7 +440,7 @@ public class WebViewActivity extends AppCompatActivity {
             "})()", null);
     }
 
-    // ==================== STEP 1: Saved Train + Class Box Click ====================
+    // ==================== STEP 1: Saved Train + Class Box ====================
     private void selectSavedTrainAndClassBox() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
@@ -554,6 +448,8 @@ public class WebViewActivity extends AppCompatActivity {
             "javascript:(function(){" +
             "  var wantedTrain = '" + trainNo + "'.trim();" +
             "  var wantedClass = '" + trainClass + "'.trim().toUpperCase();" +
+            "  AndroidBridge.showToast('STEP1_' + wantedTrain + '_' + wantedClass);" +
+            "" +
             "  var allEls = document.querySelectorAll('div, li, section, article');" +
             "  var trainCard = null; var bestLen = 999999;" +
             "  for(var i=0; i<allEls.length; i++){" +
@@ -571,9 +467,12 @@ public class WebViewActivity extends AppCompatActivity {
             "    }" +
             "  }" +
             "  if(!trainCard){ AndroidBridge.showToast('STEP1_TRAIN_NOT_FOUND'); return; }" +
+            "" +
             "  trainCard.scrollIntoView({block:'center'});" +
+            "" +
             "  var map = {'SL':'SLEEPER', '3A':'AC 3 TIER', '2A':'AC 2 TIER', '1A':'AC FIRST', 'CC':'AC CHAIR', 'EC':'EXECUTIVE', '3E':'AC 3 ECONOMY'};" +
             "  var classBoxTxt = map[wantedClass] || wantedClass;" +
+            "" +
             "  var candidates = trainCard.querySelectorAll('button, label, span, p, div, a');" +
             "  var targetEl = null; var targetLen = 999999;" +
             "  for(var b=0; b<candidates.length; b++){" +
@@ -584,8 +483,10 @@ public class WebViewActivity extends AppCompatActivity {
             "    }" +
             "  }" +
             "  if(!targetEl){ AndroidBridge.showToast('STEP1_CLASS_NOT_IN_TRAIN_' + wantedClass); return; }" +
+            "" +
             "  targetEl.scrollIntoView({block:'center'});" +
             "  targetEl.click();" +
+            "  AndroidBridge.showToast('STEP1_CLASS_CLICKED_' + wantedClass);" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
@@ -598,6 +499,8 @@ public class WebViewActivity extends AppCompatActivity {
             "javascript:(function(){" +
             "  var wantedTrain = '" + trainNo + "'.trim();" +
             "  var wantedClass = '" + trainClass + "'.trim().toUpperCase();" +
+            "  AndroidBridge.showToast('STEP2_TAB_' + wantedClass);" +
+            "" +
             "  var allEls = document.querySelectorAll('div, li, section, article');" +
             "  var trainCard = null; var bestLen = 999999;" +
             "  for(var i=0; i<allEls.length; i++){" +
@@ -606,27 +509,32 @@ public class WebViewActivity extends AppCompatActivity {
             "      if(txt.length < bestLen){ bestLen = txt.length; trainCard = allEls[i]; }" +
             "    }" +
             "  }" +
-            "  if(!trainCard) return;" +
+            "  if(!trainCard){ AndroidBridge.showToast('STEP2_TRAIN_NOT_FOUND'); return; }" +
+            "" +
             "  var tabs = trainCard.querySelectorAll('span, div, button, label, li, a');" +
             "  for(var t=0; t<tabs.length; t++){" +
             "    var val = (tabs[t].innerText || '').trim().toUpperCase();" +
             "    if(val === wantedClass){" +
             "      tabs[t].scrollIntoView({block:'center'});" +
             "      tabs[t].click();" +
+            "      AndroidBridge.showToast('STEP2_TAB_CLICKED_' + wantedClass);" +
             "      return;" +
             "    }" +
             "  }" +
+            "  AndroidBridge.showToast('STEP2_TAB_NOT_FOUND_' + wantedClass);" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
 
-    // ==================== STEP 3: Availability Seat Box ====================
+    // ==================== STEP 3: Availability Seat Box (STRICT INNERMOST) ====================
     private void clickAvailabilitySeat() {
         if (trainNo == null || trainNo.isEmpty()) return;
 
         String js =
             "javascript:(function(){" +
             "  var wantedTrain = '" + trainNo + "'.trim();" +
+            "  AndroidBridge.showToast('STEP3_AVAILABILITY');" +
+            "" +
             "  var allEls = document.querySelectorAll('div, li, section, article');" +
             "  var trainCard = null; var bestLen = 999999;" +
             "  for(var i=0; i<allEls.length; i++){" +
@@ -635,19 +543,28 @@ public class WebViewActivity extends AppCompatActivity {
             "      if(txt.length < bestLen){ bestLen = txt.length; trainCard = allEls[i]; }" +
             "    }" +
             "  }" +
-            "  if(!trainCard) return;" +
+            "  if(!trainCard){ AndroidBridge.showToast('STEP3_TRAIN_NOT_FOUND'); return; }" +
+            "" +
+            "  // Exact availability box: 'AVAILABLE-1' / 'AVAILABLE-7' (no BOOK NOW container)" +
             "  var boxes = trainCard.querySelectorAll('div, span, button, label, p');" +
             "  var target = null; var targetLen = 999999;" +
             "  for(var b=0; b<boxes.length; b++){" +
             "    var t = (boxes[b].innerText || '').toUpperCase().trim();" +
-            "    if(t.length === 0 || t.length > 60) continue;" +
-            "    if(t.indexOf('AVAILABLE') !== -1 || t.indexOf('AVL') !== -1 || t.indexOf('RAC') !== -1){" +
+            "    if(t.length === 0 || t.length > 80) continue;" +
+            "    if((t.indexOf('AVAILABLE-') !== -1 || t.indexOf('AVAILABLE ') !== -1) && t.indexOf('BOOK NOW') === -1){" +
             "      if(t.length < targetLen){ targetLen = t.length; target = boxes[b]; }" +
             "    }" +
             "  }" +
-            "  if(!target) return;" +
+            "  if(!target){ AndroidBridge.showToast('STEP3_NO_AVAILABILITY'); return; }" +
+            "" +
             "  target.scrollIntoView({block:'center'});" +
             "  target.click();" +
+            "  try {" +
+            "    var r = target.getBoundingClientRect();" +
+            "    var dpr = window.devicePixelRatio || 1;" +
+            "    AndroidBridge.nativeTap(Math.round((r.left + r.width/2) * dpr), Math.round((r.top + r.height/2) * dpr));" +
+            "  } catch(e){}" +
+            "  AndroidBridge.showToast('STEP3_SEAT_CLICKED');" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
@@ -659,6 +576,8 @@ public class WebViewActivity extends AppCompatActivity {
         String js =
             "javascript:(function(){" +
             "  var wantedTrain = '" + trainNo + "'.trim();" +
+            "  AndroidBridge.showToast('STEP4_BOOK_NOW');" +
+            "" +
             "  var allEls = document.querySelectorAll('div, li, section, article');" +
             "  var trainCard = null; var bestLen = 999999;" +
             "  for(var i=0; i<allEls.length; i++){" +
@@ -667,17 +586,19 @@ public class WebViewActivity extends AppCompatActivity {
             "      if(txt.length < bestLen){ bestLen = txt.length; trainCard = allEls[i]; }" +
             "    }" +
             "  }" +
-            "  if(!trainCard) return;" +
+            "  if(!trainCard){ AndroidBridge.showToast('STEP4_TRAIN_NOT_FOUND'); return; }" +
+            "" +
             "  var btns = trainCard.querySelectorAll('button, a');" +
             "  for(var b=0; b<btns.length; b++){" +
             "    var t = (btns[b].innerText || '').trim().toLowerCase();" +
             "    if(t.indexOf('book now') !== -1){" +
             "      btns[b].scrollIntoView({block:'center'});" +
             "      btns[b].click();" +
-            "      AndroidBridge.showToast('BOOK_NOW_CLICKED');" +
+            "      AndroidBridge.showToast('STEP4_BOOK_NOW_CLICKED');" +
             "      return;" +
             "    }" +
             "  }" +
+            "  AndroidBridge.showToast('STEP4_BOOK_NOW_NOT_FOUND');" +
             "})()";
         webView.evaluateJavascript(js, null);
     }
